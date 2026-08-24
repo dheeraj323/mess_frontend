@@ -10,10 +10,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Tabs } from '@/components/ui/Tabs';
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/components/ui/Table';
-import { Modal } from '@/components/ui/Modal';
-import { Input } from '@/components/ui/Input';
 import { mockStudents, mockBookings, mockPayments, mockTokenAttempts } from '@/data/mockData';
-import { ArrowLeft, CreditCard, Mail, Phone, Building, QrCode, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 export default function AdminStudentDetailPage() {
   const params = useParams();
@@ -22,8 +20,6 @@ export default function AdminStudentDetailPage() {
     mockStudents.find((s) => s.id === studentId) || mockStudents[0]
   );
   const [activeTab, setActiveTab] = useState('info');
-  const [modalOpen, setModalOpen] = useState(false);
-  const [topUpAmount, setTopUpAmount] = useState('500');
 
   const toggleAccountStatus = () => {
     setStudent({
@@ -55,8 +51,8 @@ export default function AdminStudentDetailPage() {
               className="mx-auto"
             />
             <div>
-              <h2 className="text-xl font-extrabold text-[#0b1c30]">{student.name}</h2>
-              <p className="text-xs font-mono font-bold text-[#3525cd]">{student.rollNumber}</p>
+              <h2 className="text-xl font-bold text-gray-900">{student.name}</h2>
+              <p className="text-xs font-mono font-semibold text-blue-700">{student.rollNumber}</p>
               <div className="flex items-center justify-center gap-2 mt-2">
                 <Badge variant={student.status === 'Active' ? 'secondary' : 'error'}>
                   {student.status}
@@ -65,29 +61,15 @@ export default function AdminStudentDetailPage() {
               </div>
             </div>
 
-            <div className="p-4 bg-[#f8f9ff] border border-[#e2e8f0] rounded-xl text-xs space-y-2 text-left">
-              <div className="flex items-center justify-between text-[#464555]">
+            <div className="p-4 bg-gray-50 border border-gray-200 rounded-xl text-xs space-y-2 text-left">
+              <div className="flex items-center justify-between text-gray-600">
                 <span>Room Number:</span>
-                <span className="font-bold text-[#0b1c30]">{student.roomNumber}</span>
+                <span className="font-semibold text-gray-900">{student.roomNumber}</span>
               </div>
-              <div className="flex items-center justify-between text-[#464555]">
+              <div className="flex items-center justify-between text-gray-600">
                 <span>Meal Subscription:</span>
-                <span className="font-bold text-[#0b1c30]">{student.mealPlan}</span>
+                <span className="font-semibold text-gray-900">{student.mealPlan}</span>
               </div>
-            </div>
-
-            <div className="p-4 bg-[#4f46e5] text-white rounded-xl space-y-2">
-              <span className="text-xs font-semibold text-[#dad7ff] block">Current Mess Balance</span>
-              <div className="text-2xl font-extrabold">₹{student.balance}</div>
-              <Button
-                fullWidth
-                variant="secondary"
-                size="sm"
-                leftIcon={<CreditCard className="w-3.5 h-3.5" />}
-                onClick={() => setModalOpen(true)}
-              >
-                Adjust Credit Balance
-              </Button>
             </div>
 
             <Button
@@ -119,22 +101,22 @@ export default function AdminStudentDetailPage() {
               <Card className="space-y-3">
                 <CardHeader title="Student Profile Information" subtitle="Contact & enrollment details" />
                 <CardContent className="space-y-3 text-xs pt-1">
-                  <div className="grid grid-cols-2 gap-3 p-3 bg-[#f8f9ff] border border-[#e2e8f0] rounded-xl">
+                  <div className="grid grid-cols-2 gap-3 p-3 bg-gray-50 border border-gray-200 rounded-xl">
                     <div>
-                      <span className="text-[#777587] block text-[10px] uppercase font-bold">Email Address</span>
-                      <span className="font-bold text-[#0b1c30]">{student.email}</span>
+                      <span className="text-gray-500 block text-[10px] uppercase font-semibold">Email Address</span>
+                      <span className="font-semibold text-gray-900">{student.email}</span>
                     </div>
                     <div>
-                      <span className="text-[#777587] block text-[10px] uppercase font-bold">Phone Number</span>
-                      <span className="font-bold text-[#0b1c30]">{student.phone}</span>
+                      <span className="text-gray-500 block text-[10px] uppercase font-semibold">Phone Number</span>
+                      <span className="font-semibold text-gray-900">{student.phone}</span>
                     </div>
                     <div>
-                      <span className="text-[#777587] block text-[10px] uppercase font-bold">Hostel Block</span>
-                      <span className="font-bold text-[#0b1c30]">{student.hostel}</span>
+                      <span className="text-gray-500 block text-[10px] uppercase font-semibold">Hostel Block</span>
+                      <span className="font-semibold text-gray-900">{student.hostel}</span>
                     </div>
                     <div>
-                      <span className="text-[#777587] block text-[10px] uppercase font-bold">Room</span>
-                      <span className="font-bold text-[#0b1c30]">{student.roomNumber}</span>
+                      <span className="text-gray-500 block text-[10px] uppercase font-semibold">Room</span>
+                      <span className="font-semibold text-gray-900">{student.roomNumber}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -159,10 +141,10 @@ export default function AdminStudentDetailPage() {
                     <TableBody>
                       {mockBookings.map((b) => (
                         <TableRow key={b.id}>
-                          <TableCell className="font-mono text-xs font-bold text-[#3525cd]">{b.bookingRef}</TableCell>
+                          <TableCell className="font-mono text-xs font-semibold text-blue-700">{b.bookingRef}</TableCell>
                           <TableCell><Badge variant="primary" size="sm">{b.mealType}</Badge></TableCell>
-                          <TableCell className="text-xs text-[#464555]">{b.date}</TableCell>
-                          <TableCell className="font-bold text-[#0b1c30]">₹{b.amountPaid}</TableCell>
+                          <TableCell className="text-xs text-gray-600">{b.date}</TableCell>
+                          <TableCell className="font-semibold text-gray-900">₹{b.amountPaid}</TableCell>
                           <TableCell>
                             <Badge variant={b.status === 'Booked' ? 'secondary' : 'neutral'}>{b.status}</Badge>
                           </TableCell>
@@ -177,7 +159,7 @@ export default function AdminStudentDetailPage() {
             {/* TAB 3: Payments */}
             {activeTab === 'payments' && (
               <Card>
-                <CardHeader title="Payment & Wallet History" subtitle="Wallet top-ups and meal deductions" />
+                <CardHeader title="Payment History" subtitle="Meal booking and plan payments" />
                 <CardContent className="pt-1">
                   <Table>
                     <TableHeader>
@@ -192,10 +174,10 @@ export default function AdminStudentDetailPage() {
                     <TableBody>
                       {mockPayments.map((p) => (
                         <TableRow key={p.id}>
-                          <TableCell className="font-mono text-xs text-[#0b1c30]">{p.transactionId}</TableCell>
-                          <TableCell className="text-xs font-bold text-[#0b1c30]">{p.purpose}</TableCell>
-                          <TableCell className="text-xs text-[#464555]">{p.timestamp}</TableCell>
-                          <TableCell className="font-bold text-[#006c49]">₹{p.amount}</TableCell>
+                          <TableCell className="font-mono text-xs text-gray-900">{p.transactionId}</TableCell>
+                          <TableCell className="text-xs font-semibold text-gray-900">{p.purpose}</TableCell>
+                          <TableCell className="text-xs text-gray-600">{p.timestamp}</TableCell>
+                          <TableCell className="font-semibold text-emerald-700">₹{p.amount}</TableCell>
                           <TableCell><Badge variant="secondary">{p.status}</Badge></TableCell>
                         </TableRow>
                       ))}
@@ -222,9 +204,9 @@ export default function AdminStudentDetailPage() {
                     <TableBody>
                       {mockTokenAttempts.map((t) => (
                         <TableRow key={t.id}>
-                          <TableCell className="font-mono text-xs font-bold text-[#3525cd]">{t.tokenCode}</TableCell>
+                          <TableCell className="font-mono text-xs font-semibold text-blue-700">{t.tokenCode}</TableCell>
                           <TableCell><Badge variant="primary" size="sm">{t.mealType}</Badge></TableCell>
-                          <TableCell className="text-xs text-[#464555]">{t.scannedAt}</TableCell>
+                          <TableCell className="text-xs text-gray-600">{t.scannedAt}</TableCell>
                           <TableCell>
                             <Badge variant={t.status === 'Success' ? 'secondary' : 'error'}>{t.status}</Badge>
                           </TableCell>
@@ -237,40 +219,6 @@ export default function AdminStudentDetailPage() {
             )}
           </div>
         </div>
-
-        {/* Credit Adjustment Modal */}
-        <Modal
-          isOpen={modalOpen}
-          onClose={() => setModalOpen(false)}
-          title="Adjust Mess Balance"
-          subtitle={`Adding credits for ${student.name}`}
-          footer={
-            <>
-              <Button variant="outline" size="sm" onClick={() => setModalOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  setStudent({ ...student, balance: student.balance + parseInt(topUpAmount || '0') });
-                  setModalOpen(false);
-                }}
-              >
-                Confirm Credit Adjustment
-              </Button>
-            </>
-          }
-        >
-          <div className="space-y-3">
-            <Input
-              label="Credit Amount (INR)"
-              type="number"
-              value={topUpAmount}
-              onChange={(e) => setTopUpAmount(e.target.value)}
-            />
-          </div>
-        </Modal>
       </div>
     </AdminShell>
   );

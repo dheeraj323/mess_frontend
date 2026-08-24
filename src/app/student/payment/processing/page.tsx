@@ -26,20 +26,20 @@ function ProcessingContent() {
   }, [router, result, meal]);
 
   return (
-    <div className="space-y-4 text-center py-8">
-      <Card className="p-8 space-y-6 shadow-floating border border-[#e2e8f0]">
-        <div className="w-16 h-16 bg-[#eff4ff] text-[#4f46e5] rounded-full flex items-center justify-center mx-auto shadow-md animate-spin">
-          <Loader2 className="w-8 h-8" />
+    <div className="space-y-4 text-center py-8 max-w-md mx-auto">
+      <Card className="p-8 space-y-6 border border-gray-200">
+        <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto animate-spin">
+          <Loader2 className="w-7 h-7" />
         </div>
 
         <div className="space-y-2">
-          <h2 className="text-xl font-extrabold text-[#0b1c30]">Processing Your Payment...</h2>
-          <p className="text-xs text-[#464555] max-w-xs mx-auto leading-relaxed">
-            Please do not refresh or close this window. Validating wallet transaction and issuing digital QR pass...
+          <h2 className="text-xl font-bold text-gray-900">Processing Your Payment...</h2>
+          <p className="text-xs text-gray-500 max-w-xs mx-auto leading-relaxed">
+            Please do not refresh or close this window. Validating payment and issuing digital QR pass...
           </p>
         </div>
 
-        <div className="p-3 bg-[#f8f9ff] border border-[#e2e8f0] rounded-xl flex items-center justify-center gap-2 text-xs text-[#006c49] font-bold">
+        <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-center gap-2 text-xs text-emerald-700 font-medium">
           <ShieldCheck className="w-4 h-4" />
           <span>256-bit Encrypted Campus Gateway</span>
         </div>

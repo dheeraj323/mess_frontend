@@ -96,7 +96,7 @@ export default function AdminDashboardPage() {
           title="Revenue"
           value="₹78,500"
           change={{ value: '+12.1%', type: 'increase' }}
-          subtitle="wallet + online"
+          subtitle="direct online"
           icon={<DollarSign className="w-4 h-4" />}
           iconColor="bg-violet-50 text-violet-600"
         />

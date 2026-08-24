@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { Home, Utensils, QrCode, History, User, ArrowLeft, Wallet } from 'lucide-react';
+import { Home, Utensils, QrCode, History, User, ArrowLeft } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { currentStudent } from '@/data/mockData';
 
@@ -81,16 +81,10 @@ export const StudentShell: React.FC<StudentShellProps> = ({
             })}
           </nav>
 
-          {/* Right: Wallet + Avatar */}
+          {/* Right: Avatar */}
           <div className="flex items-center gap-2.5 shrink-0">
-            <Link
-              href="/student/profile"
-              className="hidden sm:flex items-center gap-1.5 text-sm font-semibold text-gray-700 hover:text-gray-900 transition-colors"
-            >
-              <Wallet className="w-4 h-4 text-gray-400" />
-              ₹{currentStudent.balance}
-            </Link>
-            <Link href="/student/profile">
+            <Link href="/student/profile" className="flex items-center gap-2">
+              <span className="text-sm font-medium text-gray-700 hidden sm:inline">{currentStudent.name.split(' ')[0]}</span>
               <Avatar
                 src={currentStudent.avatarUrl}
                 name={currentStudent.name}

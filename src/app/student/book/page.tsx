@@ -34,13 +34,13 @@ function MealBookingContent() {
       <CardHeader
         title="Book a Digital Meal Pass"
         subtitle="Select session, date & venue"
-        action={<Utensils className="w-5 h-5 text-[#4f46e5]" />}
+        action={<Utensils className="w-5 h-5 text-blue-600" />}
       />
 
       <CardContent className="space-y-4 pt-1">
         {/* Meal Type Pills */}
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[#464555]">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500">
             Select Meal Session
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -53,15 +53,15 @@ function MealBookingContent() {
                   onClick={() => setSelectedMealType(m.type)}
                   className={`p-3 text-left border rounded-xl transition-all ${
                     isSelected
-                      ? 'border-[#4f46e5] bg-[#eff4ff] ring-2 ring-[#4f46e5]/20 font-bold text-[#3525cd]'
-                      : 'border-[#e2e8f0] bg-white text-[#0b1c30] hover:bg-[#f8f9ff]'
+                      ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-500/20 font-semibold text-blue-700'
+                      : 'border-gray-200 bg-white text-gray-900 hover:bg-gray-50'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-sm">{m.type}</span>
-                    <span className="text-xs font-bold text-[#0b1c30]">₹{m.price}</span>
+                    <span className="text-xs font-bold text-gray-900">₹{m.price}</span>
                   </div>
-                  <span className="text-[11px] text-[#777587] block mt-0.5">{m.startTime}</span>
+                  <span className="text-[11px] text-gray-500 block mt-0.5">{m.startTime}</span>
                 </button>
               );
             })}
@@ -81,38 +81,38 @@ function MealBookingContent() {
         />
 
         {/* Mess Information & Booking Deadline */}
-        <div className="p-3.5 bg-[#f8f9ff] border border-[#e2e8f0] rounded-xl space-y-2 text-xs">
-          <div className="flex items-center gap-2 font-bold text-[#0b1c30]">
-            <MapPin className="w-4 h-4 text-[#4f46e5]" />
+        <div className="p-3.5 bg-gray-50 border border-gray-200 rounded-xl space-y-2 text-xs">
+          <div className="flex items-center gap-2 font-semibold text-gray-900">
+            <MapPin className="w-4 h-4 text-blue-600" />
             <span>Venue: Main Mess Hall - Station A</span>
           </div>
-          <div className="flex items-center gap-2 text-[#464555]">
-            <Clock className="w-4 h-4 text-[#d97706]" />
+          <div className="flex items-center gap-2 text-gray-600">
+            <Clock className="w-4 h-4 text-amber-600" />
             <span>Booking Cut-off Deadline: 2 hours prior ({selectedMeal.startTime})</span>
           </div>
-          <div className="flex items-center gap-2 text-[#006c49] font-medium pt-1 border-t border-[#e2e8f0]">
+          <div className="flex items-center gap-2 text-emerald-700 font-medium pt-1 border-t border-gray-200">
             <ShieldCheck className="w-4 h-4" />
-            <span>Includes 100% Wallet Refund policy if cancelled before cut-off</span>
+            <span>Instant digital pass generation upon payment</span>
           </div>
         </div>
 
         {/* Menu Preview */}
         <div className="space-y-1.5">
-          <span className="block text-xs font-semibold uppercase tracking-wider text-[#464555]">
+          <span className="block text-xs font-semibold uppercase tracking-wider text-gray-500">
             Menu Items Preview
           </span>
-          <div className="p-3 bg-[#eff4ff] rounded-xl text-xs font-medium text-[#0b1c30]">
+          <div className="p-3 bg-gray-50 rounded-xl text-xs font-medium text-gray-900 border border-gray-100">
             {selectedMeal.menuItems.join(' • ')}
           </div>
         </div>
 
         {/* Price & Summary */}
-        <div className="p-4 bg-[#0b1c30] text-white rounded-xl flex items-center justify-between">
+        <div className="p-4 bg-gray-900 text-white rounded-xl flex items-center justify-between">
           <div>
-            <span className="text-xs text-[#c7c4d8] block">Total Amount</span>
-            <span className="text-2xl font-extrabold">₹{selectedMeal.price}</span>
+            <span className="text-xs text-gray-400 block">Total Amount</span>
+            <span className="text-2xl font-bold">₹{selectedMeal.price}</span>
           </div>
-          <Badge variant="secondary">Wallet Auto-Deduct</Badge>
+          <Badge variant="secondary">Instant Pass</Badge>
         </div>
       </CardContent>
 

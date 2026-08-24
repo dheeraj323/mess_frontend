@@ -94,7 +94,7 @@ export default function Home() {
             </div>
             <h3 className="font-bold text-gray-900 text-lg mb-2">Student Portal</h3>
             <p className="text-sm text-gray-500 leading-relaxed mb-6">
-              Book meals for the day, top up your mess wallet, and present your QR code at the entry gate.
+              Book meals for the day, get instant digital passes, and present your QR code at the entry gate.
             </p>
             <ul className="space-y-2 mb-6">
               {['Book breakfast, lunch & dinner', 'Instant QR pass generation', 'Booking history & receipts'].map(f => (

@@ -10,7 +10,7 @@ import { Search } from '@/components/ui/Search';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { mockBookings } from '@/data/mockData';
-import { Calendar, QrCode, ArrowRight, CheckCircle2, Clock, XCircle, History } from 'lucide-react';
+import { ArrowRight, CheckCircle2, XCircle, History } from 'lucide-react';
 
 export default function StudentHistoryPage() {
   const [search, setSearch] = useState('');
@@ -54,20 +54,20 @@ export default function StudentHistoryPage() {
         {filtered.length > 0 ? (
           <div className="space-y-3">
             {filtered.map((b) => (
-              <Card key={b.id} className="hover:border-[#c7c4d8] transition-all p-4">
+              <Card key={b.id} className="hover:border-gray-300 transition-all p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <Badge variant="primary" size="sm">
                         {b.mealType}
                       </Badge>
-                      <span className="text-xs text-[#777587] font-semibold">{b.date}</span>
+                      <span className="text-xs text-gray-500 font-medium">{b.date}</span>
                     </div>
-                    <h3 className="text-sm font-bold text-[#0b1c30]">{b.mealType} Meal Pass</h3>
-                    <p className="text-xs text-[#777587]">Ref: {b.bookingRef}</p>
+                    <h3 className="text-sm font-bold text-gray-900">{b.mealType} Meal Pass</h3>
+                    <p className="text-xs text-gray-500">Ref: {b.bookingRef}</p>
                     <div className="flex items-center gap-2 pt-1 text-xs">
-                      <span className="font-bold text-[#0b1c30]">Paid: ₹{b.amountPaid}</span>
-                      <span className="text-[10px] text-[#006c49] font-bold">Wallet Paid</span>
+                      <span className="font-semibold text-gray-900">Paid: ₹{b.amountPaid}</span>
+                      <span className="text-[10px] text-emerald-700 font-semibold bg-emerald-50 px-1.5 py-0.5 rounded">Paid Online</span>
                     </div>
                   </div>
 
@@ -75,7 +75,7 @@ export default function StudentHistoryPage() {
                     {b.status === 'Booked' ? (
                       <Badge variant="secondary">Active Pass</Badge>
                     ) : b.status === 'Consumed' ? (
-                      <Badge variant="neutral" icon={<CheckCircle2 className="w-3 h-3 text-[#006c49]" />}>
+                      <Badge variant="neutral" icon={<CheckCircle2 className="w-3 h-3 text-emerald-600" />}>
                         Consumed
                       </Badge>
                     ) : (
@@ -96,7 +96,7 @@ export default function StudentHistoryPage() {
           </div>
         ) : (
           <EmptyState
-            icon={<History className="w-10 h-10 text-[#777587]" />}
+            icon={<History className="w-10 h-10 text-gray-400" />}
             title="No Bookings Found"
             description={`No booking history matches your query "${search}".`}
             action={

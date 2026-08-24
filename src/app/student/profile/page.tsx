@@ -1,18 +1,17 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { StudentShell } from '@/components/shells/StudentShell';
-import { Card, CardHeader, CardContent } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
-import { currentStudent, mockPayments } from '@/data/mockData';
-import { Wallet, History, CreditCard, KeyRound, LogOut, Phone, Mail, Building, Lock } from 'lucide-react';
+import { currentStudent } from '@/data/mockData';
+import { KeyRound, LogOut, Phone, Mail, Building, Lock, ShieldCheck } from 'lucide-react';
 
 export default function StudentProfilePage() {
   const router = useRouter();
@@ -50,7 +49,7 @@ export default function StudentProfilePage() {
         )}
 
         {/* Main Profile Info Card */}
-        <Card className="text-center p-6 space-y-3">
+        <Card className="text-center p-6 space-y-4">
           <Avatar
             src={currentStudent.avatarUrl}
             name={currentStudent.name}
@@ -59,8 +58,8 @@ export default function StudentProfilePage() {
             className="mx-auto"
           />
           <div>
-            <h2 className="text-xl font-extrabold text-[#0b1c30]">{currentStudent.name}</h2>
-            <p className="text-xs font-semibold text-[#464555]">{currentStudent.rollNumber}</p>
+            <h2 className="text-xl font-bold text-gray-900">{currentStudent.name}</h2>
+            <p className="text-sm text-gray-500 font-mono mt-0.5">{currentStudent.rollNumber}</p>
             <div className="flex items-center justify-center gap-2 mt-2">
               <Badge variant="primary">{currentStudent.hostel}</Badge>
               <Badge variant="neutral">Room {currentStudent.roomNumber}</Badge>
@@ -68,47 +67,46 @@ export default function StudentProfilePage() {
             </div>
           </div>
 
-          <div className="pt-3 border-t border-[#e2e8f0] text-xs text-[#464555] space-y-2 text-left">
+          <div className="pt-4 border-t border-gray-100 text-sm text-gray-600 space-y-2 text-left">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-[#777587]" />
+                <Mail className="w-4 h-4 text-gray-400" />
                 <span>Email:</span>
               </div>
-              <span className="font-bold text-[#0b1c30]">{currentStudent.email}</span>
+              <span className="font-medium text-gray-900">{currentStudent.email}</span>
             </div>
 
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-[#777587]" />
+                <Phone className="w-4 h-4 text-gray-400" />
                 <span>Phone:</span>
               </div>
-              <span className="font-bold text-[#0b1c30]">{currentStudent.phone}</span>
+              <span className="font-medium text-gray-900">{currentStudent.phone}</span>
             </div>
 
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Building className="w-4 h-4 text-[#777587]" />
+                <Building className="w-4 h-4 text-gray-400" />
                 <span>Meal Plan:</span>
               </div>
-              <span className="font-bold text-[#0b1c30]">{currentStudent.mealPlan}</span>
+              <span className="font-medium text-gray-900">{currentStudent.mealPlan}</span>
             </div>
           </div>
         </Card>
 
-        {/* Mess Wallet Summary */}
-        <Card className="bg-[#4f46e5] text-white p-5 space-y-3">
+        {/* Active Subscription Summary */}
+        <Card className="bg-blue-600 text-white p-5 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase text-[#dad7ff] tracking-wider">
-              Mess Wallet Credit Balance
-            </span>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-blue-200" />
+              <span className="text-xs font-semibold uppercase text-blue-200 tracking-wider">
+                Subscription Status
+              </span>
+            </div>
             <Badge variant="secondary">Active</Badge>
           </div>
-          <div className="text-3xl font-extrabold tracking-tight">₹{currentStudent.balance}</div>
-          <Link href="/student/payment/success" className="block pt-1">
-            <Button fullWidth variant="secondary" leftIcon={<CreditCard className="w-4 h-4" />}>
-              Add Credits via UPI / Card
-            </Button>
-          </Link>
+          <p className="text-lg font-bold">{currentStudent.mealPlan}</p>
+          <p className="text-xs text-blue-200">Includes 3 meals daily at {currentStudent.hostel} Mess</p>
         </Card>
 
         {/* Profile Actions: Change Password & Logout */}

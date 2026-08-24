@@ -12,8 +12,8 @@ import {
   Clock,
   ArrowRight,
   CheckCircle2,
-  Wallet,
   ChevronRight,
+  ShieldCheck,
 } from 'lucide-react';
 
 export default function StudentDashboardPage() {
@@ -51,21 +51,23 @@ export default function StudentDashboardPage() {
           </Link>
         </div>
 
-        {/* Wallet + Next Meal strip */}
+        {/* Meal Plan + Next Meal strip */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* Wallet Card */}
-          <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl p-5 text-white">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-blue-200" />
-                <span className="text-sm font-medium text-blue-200">Mess Wallet</span>
+          {/* Meal Plan Card */}
+          <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl p-5 text-white flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-blue-200" />
+                  <span className="text-sm font-medium text-blue-200">Active Subscription</span>
+                </div>
+                <Badge variant="secondary" size="sm">Active</Badge>
               </div>
-              <Badge variant="secondary" size="sm">Active</Badge>
+              <div className="text-xl font-bold tracking-tight">Standard Monthly Pass</div>
+              <p className="text-sm text-blue-200 mt-1">3 Meals/Day · Valid till end of month</p>
             </div>
-            <div className="text-3xl font-bold tracking-tight">₹{currentStudent.balance}</div>
-            <p className="text-sm text-blue-200 mt-1">Monthly plan — auto-renews</p>
             <Link href="/student/profile" className="mt-4 flex items-center gap-1 text-sm font-medium text-white/80 hover:text-white transition-colors">
-              Top up balance <ChevronRight className="w-4 h-4" />
+              Manage subscription <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
 

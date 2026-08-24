@@ -3,7 +3,7 @@ export type BookingStatus = 'Booked' | 'Consumed' | 'Cancelled' | 'Expired';
 export type QRTokenStatus = 'Active' | 'Used' | 'Expired';
 export type TokenAttemptStatus = 'Success' | 'Expired' | 'AlreadyUsed' | 'Invalid';
 export type PaymentStatus = 'Completed' | 'Pending' | 'Failed';
-export type PaymentMethod = 'UPI' | 'Credit Card' | 'Debit Card' | 'Net Banking' | 'Wallet';
+export type PaymentMethod = 'UPI' | 'Credit Card' | 'Debit Card' | 'Net Banking';
 export type UserRole = 'student' | 'staff' | 'admin';
 
 export interface Student {
@@ -15,7 +15,6 @@ export interface Student {
   hostel: string;
   roomNumber: string;
   mealPlan: string;
-  balance: number;
   qrCode: string;
   avatarUrl: string;
   status: 'Active' | 'Suspended' | 'Graduated';
@@ -74,7 +73,7 @@ export interface Payment {
   paymentMethod: PaymentMethod;
   timestamp: string;
   status: PaymentStatus;
-  purpose: 'Wallet Top-up' | 'Meal Booking' | 'Subscription Plan';
+  purpose: 'Meal Booking' | 'Subscription Plan';
 }
 
 export interface QRToken {

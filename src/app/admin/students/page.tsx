@@ -14,7 +14,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { mockStudents } from '@/data/mockData';
-import { UserPlus, Eye, Users, RefreshCw, ChevronLeft, ChevronRight, Edit, ShieldAlert } from 'lucide-react';
+import { UserPlus, Eye, Users, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export default function AdminStudentsPage() {
   const [search, setSearch] = useState('');
@@ -26,9 +26,6 @@ export default function AdminStudentsPage() {
   const [newStudentName, setNewStudentName] = useState('');
   const [newStudentRoll, setNewStudentRoll] = useState('');
   const [newStudentHostel, setNewStudentHostel] = useState('Boys Hostel A');
-
-  // Pagination State
-  const [currentPage, setCurrentPage] = useState(1);
 
   const filteredStudents = mockStudents.filter((s) => {
     const matchesSearch =
@@ -52,7 +49,6 @@ export default function AdminStudentsPage() {
       hostel: newStudentHostel,
       roomNumber: '101',
       mealPlan: 'Standard Monthly Pass',
-      balance: 1000,
       qrCode: `MP-${newStudentRoll}-1100`,
       avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
       status: 'Active',
@@ -66,7 +62,7 @@ export default function AdminStudentsPage() {
   return (
     <AdminShell
       title="Student Directory & Accounts"
-      subtitle="Manage enrolled campus students, balances, and meal pass privileges"
+      subtitle="Manage enrolled campus students and meal pass privileges"
     >
       <Card className="space-y-4">
         {/* Controls Header */}
@@ -124,7 +120,6 @@ export default function AdminStudentsPage() {
                   <TableHead>Roll Number</TableHead>
                   <TableHead>Hostel & Room</TableHead>
                   <TableHead>Meal Plan</TableHead>
-                  <TableHead>Wallet Balance</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -136,19 +131,18 @@ export default function AdminStudentsPage() {
                       <div className="flex items-center gap-3">
                         <Avatar src={s.avatarUrl} name={s.name} size="sm" />
                         <div>
-                          <div className="font-bold text-[#0b1c30]">{s.name}</div>
-                          <div className="text-xs text-[#777587]">{s.email}</div>
+                          <div className="font-semibold text-gray-900">{s.name}</div>
+                          <div className="text-xs text-gray-500">{s.email}</div>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="font-mono text-xs font-bold text-[#3525cd]">
+                    <TableCell className="font-mono text-xs font-semibold text-blue-700">
                       {s.rollNumber}
                     </TableCell>
-                    <TableCell className="text-xs text-[#464555]">
+                    <TableCell className="text-xs text-gray-600">
                       {s.hostel} ({s.roomNumber})
                     </TableCell>
-                    <TableCell className="text-xs text-[#464555]">{s.mealPlan}</TableCell>
-                    <TableCell className="font-bold text-[#006c49]">₹{s.balance}</TableCell>
+                    <TableCell className="text-xs text-gray-600">{s.mealPlan}</TableCell>
                     <TableCell>
                       {s.status === 'Active' ? (
                         <Badge variant="secondary">Active</Badge>
@@ -169,13 +163,13 @@ export default function AdminStudentsPage() {
             </Table>
 
             {/* Pagination Controls */}
-            <div className="flex items-center justify-between pt-3 border-t border-[#e2e8f0] text-xs text-[#777587]">
+            <div className="flex items-center justify-between pt-3 border-t border-gray-200 text-xs text-gray-500">
               <span>Showing 1 to {filteredStudents.length} of {filteredStudents.length} students</span>
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="sm" disabled leftIcon={<ChevronLeft className="w-3.5 h-3.5" />}>
                   Previous
                 </Button>
-                <span className="font-bold text-[#0b1c30]">Page 1 of 1</span>
+                <span className="font-semibold text-gray-900">Page 1 of 1</span>
                 <Button variant="outline" size="sm" disabled rightIcon={<ChevronRight className="w-3.5 h-3.5" />}>
                   Next
                 </Button>

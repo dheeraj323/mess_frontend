@@ -373,7 +373,7 @@ export default function StaffScannerPage() {
                 </div>
                 <div>
                   <span className="text-[#777587] block text-[10px]">Payment Status</span>
-                  <span className="font-bold text-[#006c49]">Wallet Paid</span>
+                  <span className="font-bold text-[#006c49]">Paid Online</span>
                 </div>
                 <div>
                   <span className="text-[#777587] block text-[10px]">Token Status</span>

@@ -3,7 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'MessPass — Campus Meal Management',
-  description: 'Digital meal pass system for hostel students. Book meals, manage your mess wallet, and get instant QR entry passes.',
+  description: 'Digital meal pass system for hostel students. Book meals online and get instant QR entry passes.',
 };
 
 export default function RootLayout({

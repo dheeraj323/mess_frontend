@@ -59,9 +59,9 @@ export default function AdminSettingsPage() {
         {/* System Automation Rules */}
         <Card>
           <CardHeader
-            title="Automated Wallet & Pass Rules"
+            title="Automated Pass Rules"
             subtitle="Configure refund and pass expiration rules"
-            action={<Shield className="w-5 h-5 text-[#006c49]" />}
+            action={<Shield className="w-5 h-5 text-emerald-600" />}
           />
           <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
             <Select
@@ -69,7 +69,7 @@ export default function AdminSettingsPage() {
               value={autoRefund}
               onChange={(e) => setAutoRefund(e.target.value)}
               options={[
-                { value: 'enabled', label: 'Enabled (Auto-refund wallet if cancelled in time)' },
+                { value: 'enabled', label: 'Enabled (Auto-refund to account if cancelled in time)' },
                 { value: 'disabled', label: 'Disabled (Manual refund review required)' },
               ]}
             />
