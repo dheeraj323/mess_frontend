@@ -25,39 +25,51 @@ export const StudentShell: React.FC<StudentShellProps> = ({
 
   const navItems = [
     { label: 'Home', href: '/student/dashboard', icon: Home },
-    { label: 'Book', href: '/student/book', icon: Utensils },
+    { label: 'Book Meal', href: '/student/book', icon: Utensils },
     { label: 'QR Pass', href: '/student/qr', icon: QrCode },
     { label: 'History', href: '/student/history', icon: History },
     { label: 'Profile', href: '/student/profile', icon: User },
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      {/* Header */}
-      <header className="sticky top-0 z-40 w-full bg-white border-b border-gray-200">
+    <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-900">
+      {/* Top Header */}
+      <header className="sticky top-0 z-40 w-full bg-white border-b border-slate-200">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           {/* Left: Brand / Back */}
           <div className="flex items-center gap-3">
             {showBack ? (
               <button
                 onClick={onBack || (() => window.history.back())}
-                className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+                className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
                 aria-label="Go back"
               >
-                <ArrowLeft className="w-5 h-5" />
+                <ArrowLeft className="w-4 h-4" />
               </button>
             ) : (
-              <div className="w-8 h-8 bg-blue-600 text-white rounded-lg flex items-center justify-center shrink-0">
-                <Utensils className="w-4 h-4" />
-              </div>
+              <Link href="/student/dashboard" className="flex items-center gap-2.5">
+                <div className="w-8 h-8 bg-blue-600 text-white rounded-lg flex items-center justify-center shrink-0">
+                  <Utensils className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-slate-900 tracking-tight block leading-none">
+                    MessPass
+                  </span>
+                  <span className="text-[10px] font-semibold text-slate-500 leading-none block mt-0.5">
+                    {currentStudent.hostel}
+                  </span>
+                </div>
+              </Link>
             )}
-            <span className="text-sm font-semibold text-gray-900">
-              {title || 'MessPass'}
-            </span>
+            {title && showBack && (
+              <span className="text-sm font-bold text-slate-900">
+                {title}
+              </span>
+            )}
           </div>
 
           {/* Center: Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-0.5">
+          <nav className="hidden md:flex items-center gap-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive =
@@ -68,23 +80,29 @@ export const StudentShell: React.FC<StudentShellProps> = ({
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
+                    'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors',
                     isActive
                       ? 'bg-blue-50 text-blue-700'
-                      : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                   )}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className={cn('w-4 h-4', isActive ? 'text-blue-600' : 'text-slate-400')} />
                   {item.label}
                 </Link>
               );
             })}
           </nav>
 
-          {/* Right: Avatar */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <Link href="/student/profile" className="flex items-center gap-2">
-              <span className="text-sm font-medium text-gray-700 hidden sm:inline">{currentStudent.name.split(' ')[0]}</span>
+          {/* Right: Student Profile Pill */}
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/student/profile"
+              className="flex items-center gap-2 px-2.5 py-1 rounded-lg hover:bg-slate-100 transition-colors"
+            >
+              <div className="hidden sm:block text-right">
+                <p className="text-xs font-semibold text-slate-800 leading-none">{currentStudent.name.split(' ')[0]}</p>
+                <p className="text-[10px] font-mono text-slate-500 leading-none mt-1">{currentStudent.rollNumber}</p>
+              </div>
               <Avatar
                 src={currentStudent.avatarUrl}
                 name={currentStudent.name}
@@ -97,13 +115,13 @@ export const StudentShell: React.FC<StudentShellProps> = ({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-8">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 pb-20 md:pb-8">
         {children}
       </main>
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 z-40 w-full bg-white border-t border-gray-200 safe-area-pb">
-        <div className="flex items-center justify-around px-2 py-2">
+      {/* Mobile Bottom Bar Navigation */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200">
+        <div className="max-w-md mx-auto px-2 py-1.5 flex items-center justify-around">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive =
@@ -114,14 +132,14 @@ export const StudentShell: React.FC<StudentShellProps> = ({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  'flex flex-col items-center justify-center py-1 px-3 min-w-[52px] rounded-lg transition-colors',
-                  isActive ? 'text-blue-600' : 'text-gray-400 hover:text-gray-700'
+                  'flex flex-col items-center justify-center py-1 px-3 rounded-lg transition-colors select-none',
+                  isActive
+                    ? 'text-blue-600 font-bold'
+                    : 'text-slate-500 hover:text-slate-900'
                 )}
               >
-                <Icon className={cn('w-5 h-5', isActive && 'stroke-[2.25]')} />
-                <span className={cn('text-[10px] mt-1', isActive && 'font-semibold')}>
-                  {item.label}
-                </span>
+                <Icon className="w-4 h-4" />
+                <span className="text-[10px] mt-0.5">{item.label}</span>
               </Link>
             );
           })}
@@ -130,3 +148,5 @@ export const StudentShell: React.FC<StudentShellProps> = ({
     </div>
   );
 };
+
+

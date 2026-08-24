@@ -16,7 +16,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Calendar,
-  Filter,
+  RefreshCw,
 } from 'lucide-react';
 
 export default function AdminDashboardPage() {
@@ -41,16 +41,17 @@ export default function AdminDashboardPage() {
 
   return (
     <AdminShell
-      title="Dashboard"
-      subtitle="Today's overview — 25 Aug 2026"
+      title="Admin Operations"
+      subtitle="Campus dining metrics & gate verification logs — 25 Aug 2026"
     >
-      {/* Filters Row */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div className="flex items-center gap-2">
-          <Calendar className="w-4 h-4 text-gray-400" />
-          <span className="text-sm font-medium text-gray-700">Showing data for</span>
+      {/* Date Filter & Control Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+        <div className="flex items-center gap-2 text-slate-700 font-medium text-xs sm:text-sm">
+          <Calendar className="w-4 h-4 text-blue-600" />
+          <span>Active Mess Operations for</span>
+          <Badge variant="primary" size="sm">Visvesvaraya Mess</Badge>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <Select
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
@@ -60,29 +61,27 @@ export default function AdminDashboardPage() {
               { value: '2026-08-23', label: 'Sunday (23 Aug)' },
             ]}
           />
-          <Button variant="outline" size="sm" leftIcon={<Filter className="w-4 h-4" />}>
-            Filter
+          <Button variant="outline" size="sm" leftIcon={<RefreshCw className="w-3.5 h-3.5" />}>
+            Refresh
           </Button>
         </div>
       </div>
 
-      {/* KPI Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      {/* KPI Metrics Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <KpiCard
           title="Total Bookings"
           value="1,240"
           change={{ value: '+8.4%', type: 'increase' }}
           subtitle="vs yesterday"
           icon={<Utensils className="w-4 h-4" />}
-          iconColor="bg-blue-50 text-blue-600"
         />
         <KpiCard
           title="Meals Consumed"
           value="1,180"
-          change={{ value: '+5.2%', type: 'increase' }}
-          subtitle="95.1% rate"
+          change={{ value: '+95.1%', type: 'increase' }}
+          subtitle="fulfillment rate"
           icon={<CheckCircle2 className="w-4 h-4" />}
-          iconColor="bg-emerald-50 text-emerald-600"
         />
         <KpiCard
           title="Unused Passes"
@@ -90,59 +89,61 @@ export default function AdminDashboardPage() {
           change={{ value: '-2.1%', type: 'decrease' }}
           subtitle="4.9% unclaimed"
           icon={<AlertTriangle className="w-4 h-4" />}
-          iconColor="bg-amber-50 text-amber-600"
         />
         <KpiCard
-          title="Revenue"
+          title="Revenue Collected"
           value="₹78,500"
           change={{ value: '+12.1%', type: 'increase' }}
-          subtitle="direct online"
+          subtitle="direct digital"
           icon={<DollarSign className="w-4 h-4" />}
-          iconColor="bg-violet-50 text-violet-600"
         />
       </div>
 
-      {/* Meal Breakdown + Chart */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 mb-6">
-        {/* Meal Breakdown */}
+      {/* Session Breakdown + Weekly Demand Chart */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 mb-6">
+        {/* Session Breakdown (3 Cols) */}
         <div className="lg:col-span-3 space-y-3">
-          <h3 className="text-sm font-semibold text-gray-700">Session Breakdown</h3>
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">Today's Meal Sessions</h3>
+            <span className="text-xs text-slate-500">3 Sessions Total</span>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {mealBreakdown.map((m) => {
               const rate = Math.round((m.consumed / m.bookings) * 100);
               return (
-                <div key={m.type} className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
+                <div key={m.type} className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 shadow-xs">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-semibold text-gray-900">{m.type}</p>
-                      <p className="text-xs text-gray-400">{m.timing}</p>
+                      <p className="text-sm font-bold text-slate-900 leading-none">{m.type}</p>
+                      <p className="text-xs text-slate-500 mt-1">{m.timing}</p>
                     </div>
-                    <span className="text-sm font-bold text-gray-700">₹{m.revenue.toLocaleString()}</span>
+                    <span className="text-xs font-bold text-slate-900">₹{m.revenue.toLocaleString()}</span>
                   </div>
 
-                  <div className="flex gap-2 text-center">
-                    <div className="flex-1 bg-gray-50 rounded-lg py-1.5">
-                      <p className="text-xs text-gray-400">Booked</p>
-                      <p className="text-sm font-bold text-gray-900">{m.bookings}</p>
+                  <div className="grid grid-cols-3 gap-1 text-center">
+                    <div className="bg-slate-50 rounded-md py-1.5 border border-slate-100">
+                      <p className="text-[10px] font-semibold text-slate-400 uppercase">Booked</p>
+                      <p className="text-xs font-bold text-slate-900">{m.bookings}</p>
                     </div>
-                    <div className="flex-1 bg-emerald-50 rounded-lg py-1.5">
-                      <p className="text-xs text-emerald-600">Used</p>
-                      <p className="text-sm font-bold text-emerald-700">{m.consumed}</p>
+                    <div className="bg-emerald-50 rounded-md py-1.5 border border-emerald-100">
+                      <p className="text-[10px] font-semibold text-emerald-700 uppercase">Used</p>
+                      <p className="text-xs font-bold text-emerald-800">{m.consumed}</p>
                     </div>
-                    <div className="flex-1 bg-amber-50 rounded-lg py-1.5">
-                      <p className="text-xs text-amber-600">Unused</p>
-                      <p className="text-sm font-bold text-amber-700">{m.unused}</p>
+                    <div className="bg-amber-50 rounded-md py-1.5 border border-amber-100">
+                      <p className="text-[10px] font-semibold text-amber-700 uppercase">Left</p>
+                      <p className="text-xs font-bold text-amber-800">{m.unused}</p>
                     </div>
                   </div>
 
-                  <div>
-                    <div className="flex justify-between text-xs text-gray-400 mb-1">
+                  <div className="space-y-1 pt-1">
+                    <div className="flex justify-between text-xs text-slate-500">
                       <span>Fulfillment</span>
-                      <span className="font-semibold text-gray-700">{rate}%</span>
+                      <span className="font-semibold text-slate-900">{rate}%</span>
                     </div>
-                    <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-emerald-500 rounded-full"
+                        className="h-full bg-blue-600 rounded-full"
                         style={{ width: `${rate}%` }}
                       />
                     </div>
@@ -153,35 +154,35 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Weekly Demand Chart */}
+        {/* Weekly Demand Chart (2 Cols) */}
         <div className="lg:col-span-2">
-          <Card className="h-full">
-            <CardHeader title="Weekly demand" subtitle="Bookings vs consumed" />
-            <CardContent>
+          <Card className="h-full flex flex-col justify-between">
+            <CardHeader title="Weekly Demand Trend" subtitle="Booked vs Consumed" />
+            <CardContent className="pt-2">
               <div className="flex items-end gap-2 h-36 mt-2">
                 {chartBars.map((bar) => (
                   <div key={bar.day} className="flex-1 flex flex-col items-center gap-1">
                     <div className="relative w-full flex flex-col items-center justify-end" style={{ height: '120px' }}>
                       <div
-                        className="w-full bg-blue-100 rounded-sm absolute bottom-0"
+                        className="w-full bg-slate-200 rounded-sm absolute bottom-0"
                         style={{ height: `${(bar.bookings / maxBar) * 100}%` }}
                       />
                       <div
-                        className="w-3/4 bg-blue-500 rounded-sm absolute bottom-0 z-10"
+                        className="w-3/4 bg-blue-600 rounded-sm absolute bottom-0 z-10"
                         style={{ height: `${(bar.consumed / maxBar) * 100}%` }}
                       />
                     </div>
-                    <span className="text-[10px] text-gray-400">{bar.day}</span>
+                    <span className="text-[11px] font-medium text-slate-500">{bar.day}</span>
                   </div>
                 ))}
               </div>
-              <div className="flex items-center gap-4 mt-3 text-xs text-gray-500">
+              <div className="flex items-center justify-center gap-5 mt-3 text-xs text-slate-600 pt-2 border-t border-slate-100">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-3 h-2 bg-blue-100 rounded-sm inline-block" />
+                  <span className="w-2.5 h-2.5 bg-slate-200 rounded-sm inline-block" />
                   Booked
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="w-3 h-2 bg-blue-500 rounded-sm inline-block" />
+                  <span className="w-2.5 h-2.5 bg-blue-600 rounded-sm inline-block" />
                   Consumed
                 </div>
               </div>
@@ -190,33 +191,36 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Recent Activity */}
+      {/* Live Scanner Activity Feed */}
       <Card>
         <CardHeader
-          title="Recent activity"
-          subtitle="Live scanner feed"
+          title="Live Gate Turnstile Feed"
+          subtitle="Real-time student pass verifications at Station A"
           action={
             <Link href="/admin/token-attempts">
               <Button variant="ghost" size="sm" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
-                View all
+                View All Activity
               </Button>
             </Link>
           }
         />
         <CardContent>
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-slate-100">
             {mockTokenAttempts.slice(0, 6).map((att) => (
-              <div key={att.id} className="py-3 flex items-center justify-between">
+              <div key={att.id} className="py-3 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className={`w-2 h-2 rounded-full ${att.status === 'Success' ? 'bg-emerald-500' : 'bg-red-400'}`} />
+                  <div className={`w-2 h-2 rounded-full shrink-0 ${att.status === 'Success' ? 'bg-emerald-600' : 'bg-red-500'}`} />
                   <div>
-                    <p className="text-sm font-medium text-gray-900">{att.studentName}</p>
-                    <p className="text-xs text-gray-400">{att.rollNumber} · {att.mealType}</p>
+                    <p className="text-xs sm:text-sm font-semibold text-slate-900">{att.studentName}</p>
+                    <p className="text-xs text-slate-500">{att.rollNumber} · {att.hostel} · {att.mealType}</p>
                   </div>
                 </div>
-                <Badge variant={att.status === 'Success' ? 'secondary' : 'error'} size="sm">
-                  {att.status === 'Success' ? 'Allowed' : 'Denied'}
-                </Badge>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-slate-400 font-mono hidden sm:inline">{att.scannedAt}</span>
+                  <Badge variant={att.status === 'Success' ? 'secondary' : 'error'} size="sm">
+                    {att.status === 'Success' ? 'Allowed' : 'Denied'}
+                  </Badge>
+                </div>
               </div>
             ))}
           </div>
@@ -225,3 +229,5 @@ export default function AdminDashboardPage() {
     </AdminShell>
   );
 }
+
+

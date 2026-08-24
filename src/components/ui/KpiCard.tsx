@@ -11,8 +11,7 @@ export interface KpiCardProps {
     type: 'increase' | 'decrease' | 'neutral';
   };
   icon?: React.ReactNode;
-  iconColor?: string;
-  variant?: 'primary' | 'secondary' | 'warning' | 'default';
+  variant?: 'default' | 'primary' | 'secondary' | 'warning';
   className?: string;
 }
 
@@ -22,40 +21,33 @@ export const KpiCard: React.FC<KpiCardProps> = ({
   subtitle,
   change,
   icon,
-  iconColor,
-  variant = 'default',
   className,
 }) => {
-  const variantColorMap = {
-    default: 'bg-blue-50 text-blue-600',
-    primary: 'bg-blue-50 text-blue-600',
-    secondary: 'bg-emerald-50 text-emerald-600',
-    warning: 'bg-amber-50 text-amber-600',
-  };
-
-  const resolvedIconColor = iconColor || variantColorMap[variant];
-
   return (
     <div
       className={cn(
-        'p-5 bg-white border border-gray-200 rounded-xl flex items-start justify-between gap-4',
+        'p-5 bg-white border border-slate-200 rounded-xl shadow-xs flex flex-col justify-between gap-3',
         className
       )}
     >
-      <div className="space-y-1.5 min-w-0">
-        <p className="text-sm text-gray-500 font-medium truncate">{title}</p>
-        <div className="text-2xl font-bold text-gray-900 tabular-nums tracking-tight">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{title}</p>
+        {icon && <span className="text-slate-400">{icon}</span>}
+      </div>
+
+      <div className="space-y-1">
+        <div className="text-2xl font-bold text-slate-900 tabular-nums tracking-tight">
           {value}
         </div>
         {(subtitle || change) && (
-          <div className="flex items-center gap-2 pt-0.5 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap text-xs">
             {change && (
               <span
                 className={cn(
-                  'inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md',
-                  change.type === 'increase' && 'bg-emerald-50 text-emerald-700',
-                  change.type === 'decrease' && 'bg-red-50 text-red-600',
-                  change.type === 'neutral' && 'bg-gray-100 text-gray-500'
+                  'inline-flex items-center gap-1 font-semibold',
+                  change.type === 'increase' && 'text-emerald-700',
+                  change.type === 'decrease' && 'text-red-600',
+                  change.type === 'neutral' && 'text-slate-500'
                 )}
               >
                 {change.type === 'increase' && <TrendingUp className="w-3 h-3" />}
@@ -64,21 +56,12 @@ export const KpiCard: React.FC<KpiCardProps> = ({
                 {change.value}
               </span>
             )}
-            {subtitle && <span className="text-xs text-gray-400">{subtitle}</span>}
+            {subtitle && <span className="text-slate-500">{subtitle}</span>}
           </div>
         )}
       </div>
-
-      {icon && (
-        <div
-          className={cn(
-            'w-10 h-10 flex items-center justify-center rounded-lg shrink-0',
-            resolvedIconColor
-          )}
-        >
-          {icon}
-        </div>
-      )}
     </div>
   );
 };
+
+

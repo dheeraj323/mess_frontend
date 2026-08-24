@@ -16,8 +16,8 @@ export interface StaffShellProps {
 
 export const StaffShell: React.FC<StaffShellProps> = ({
   children,
-  title = 'Scanner Terminal',
-  subtitle = 'Station A · Main Mess Hall',
+  title = 'Gate Terminal A',
+  subtitle = 'Visvesvaraya Mess · Gate 1 Entry',
 }) => {
   const pathname = usePathname();
   const router = useRouter();
@@ -27,9 +27,9 @@ export const StaffShell: React.FC<StaffShellProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
       {/* Header */}
-      <header className="sticky top-0 z-40 w-full bg-white border-b border-gray-200">
+      <header className="sticky top-0 z-40 w-full bg-slate-900 border-b border-slate-800">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           {/* Brand + Title */}
           <div className="flex items-center gap-3">
@@ -37,20 +37,23 @@ export const StaffShell: React.FC<StaffShellProps> = ({
               <UtensilsCrossed className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-gray-900">{title}</p>
-              <p className="text-xs text-gray-500 hidden sm:block">{subtitle}</p>
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-bold text-white tracking-tight">{title}</p>
+                <span className="bg-emerald-500/20 text-emerald-400 text-[10px] font-semibold px-1.5 py-0.2 rounded border border-emerald-500/30">ONLINE</span>
+              </div>
+              <p className="text-xs text-slate-400 hidden sm:block">{subtitle}</p>
             </div>
           </div>
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-0.5">
+          <nav className="hidden md:flex items-center gap-1">
             <Link
               href="/staff/scanner"
               className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
+                'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors',
                 pathname === '/staff/scanner'
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'
+                  ? 'bg-slate-800 text-emerald-400'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
               )}
             >
               <QrCode className="w-4 h-4" />
@@ -59,22 +62,22 @@ export const StaffShell: React.FC<StaffShellProps> = ({
             <Link
               href="/staff/history"
               className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
+                'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors',
                 pathname === '/staff/history'
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'
+                  ? 'bg-slate-800 text-emerald-400'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
               )}
             >
               <History className="w-4 h-4" />
-              History
+              Scan Logs
             </Link>
           </nav>
 
           {/* Right: Staff Identity */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
             <div className="hidden sm:block text-right">
-              <p className="text-sm font-semibold text-gray-900">{currentStaff.name}</p>
-              <p className="text-xs text-gray-400 font-mono">{currentStaff.employeeId}</p>
+              <p className="text-xs font-semibold text-white leading-none">{currentStaff.name}</p>
+              <p className="text-[10px] text-slate-400 font-mono leading-none mt-1">{currentStaff.employeeId}</p>
             </div>
             <Avatar
               src={currentStaff.avatarUrl}
@@ -85,7 +88,7 @@ export const StaffShell: React.FC<StaffShellProps> = ({
             <button
               onClick={handleLogout}
               title="Sign Out"
-              className="hidden md:flex p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+              className="hidden md:flex p-1.5 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -99,43 +102,45 @@ export const StaffShell: React.FC<StaffShellProps> = ({
       </main>
 
       {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 z-40 w-full bg-white border-t border-gray-200">
-        <div className="flex items-center justify-around px-2 py-2">
+      <nav className="md:hidden fixed bottom-0 z-40 w-full bg-slate-900 border-t border-slate-800">
+        <div className="flex items-center justify-around px-2 py-1.5">
           <Link
             href="/staff/scanner"
             className={cn(
-              'flex flex-col items-center py-1 px-4 rounded-lg transition-colors',
+              'flex flex-col items-center py-1 px-3 rounded-lg transition-colors',
               pathname === '/staff/scanner'
-                ? 'text-emerald-600'
-                : 'text-gray-400 hover:text-gray-700'
+                ? 'text-emerald-400 font-semibold'
+                : 'text-slate-400 hover:text-white'
             )}
           >
-            <QrCode className={cn('w-5 h-5', pathname === '/staff/scanner' && 'stroke-[2.25]')} />
-            <span className="text-[10px] mt-1 font-medium">Scanner</span>
+            <QrCode className="w-4 h-4" />
+            <span className="text-[10px] mt-0.5">Scanner</span>
           </Link>
 
           <Link
             href="/staff/history"
             className={cn(
-              'flex flex-col items-center py-1 px-4 rounded-lg transition-colors',
+              'flex flex-col items-center py-1 px-3 rounded-lg transition-colors',
               pathname === '/staff/history'
-                ? 'text-emerald-600'
-                : 'text-gray-400 hover:text-gray-700'
+                ? 'text-emerald-400 font-semibold'
+                : 'text-slate-400 hover:text-white'
             )}
           >
-            <History className={cn('w-5 h-5', pathname === '/staff/history' && 'stroke-[2.25]')} />
-            <span className="text-[10px] mt-1 font-medium">History</span>
+            <History className="w-4 h-4" />
+            <span className="text-[10px] mt-0.5">Scan Logs</span>
           </Link>
 
           <button
             onClick={handleLogout}
-            className="flex flex-col items-center py-1 px-4 text-gray-400 hover:text-red-500 transition-colors rounded-lg"
+            className="flex flex-col items-center py-1 px-3 text-slate-400 hover:text-red-400 transition-colors rounded-lg cursor-pointer"
           >
-            <LogOut className="w-5 h-5" />
-            <span className="text-[10px] mt-1 font-medium">Sign Out</span>
+            <LogOut className="w-4 h-4" />
+            <span className="text-[10px] mt-0.5">Sign Out</span>
           </button>
         </div>
       </nav>
     </div>
   );
 };
+
+

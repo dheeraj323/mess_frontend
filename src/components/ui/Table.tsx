@@ -3,8 +3,8 @@ import { cn } from '@/lib/utils';
 
 export const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
-    <div className="w-full overflow-x-auto rounded-xl border border-gray-200 bg-white">
-      <table ref={ref} className={cn('w-full text-left text-sm text-gray-900', className)} {...props} />
+    <div className="w-full overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-xs">
+      <table ref={ref} className={cn('w-full text-left text-sm text-slate-900', className)} {...props} />
     </div>
   )
 );
@@ -14,7 +14,7 @@ export const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn('bg-gray-50 border-b border-gray-200', className)} {...props} />
+  <thead ref={ref} className={cn('bg-slate-50/80 border-b border-slate-200/80', className)} {...props} />
 ));
 TableHeader.displayName = 'TableHeader';
 
@@ -22,7 +22,7 @@ export const TableBody = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <tbody ref={ref} className={cn('divide-y divide-gray-100', className)} {...props} />
+  <tbody ref={ref} className={cn('divide-y divide-slate-100', className)} {...props} />
 ));
 TableBody.displayName = 'TableBody';
 
@@ -32,7 +32,7 @@ export const TableRow = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <tr
     ref={ref}
-    className={cn('transition-colors hover:bg-gray-50/80 data-[state=selected]:bg-blue-50', className)}
+    className={cn('transition-colors hover:bg-slate-50/90 data-[state=selected]:bg-blue-50/60', className)}
     {...props}
   />
 ));
@@ -45,7 +45,7 @@ export const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'h-10 px-4 text-xs font-medium text-gray-500 uppercase tracking-wider align-middle',
+      'h-11 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider align-middle select-none',
       className
     )}
     {...props}
@@ -57,6 +57,7 @@ export const TableCell = React.forwardRef<
   HTMLTableCellElement,
   React.TdHTMLAttributes<HTMLTableCellElement>
 >(({ className, ...props }, ref) => (
-  <td ref={ref} className={cn('px-4 py-3 align-middle text-gray-900', className)} {...props} />
+  <td ref={ref} className={cn('px-4 py-3.5 align-middle text-slate-800 text-sm font-medium', className)} {...props} />
 ));
 TableCell.displayName = 'TableCell';
+

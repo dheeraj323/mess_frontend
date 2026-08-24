@@ -5,48 +5,48 @@ import { StudentShell } from '@/components/shells/StudentShell';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { currentStudent, mockQRToken } from '@/data/mockData';
-import { Clock, CheckCircle2, ShieldAlert, AlertTriangle, XCircle } from 'lucide-react';
+import { Clock, CheckCircle2, ShieldAlert, AlertTriangle, XCircle, QrCode } from 'lucide-react';
 
 export default function StudentQrPage() {
   const [activeState, setActiveState] = useState<'valid' | 'used' | 'expired' | 'cancelled'>('valid');
 
   return (
-    <StudentShell title="Digital Meal Pass QR" showBack>
-      <div className="space-y-4 text-center max-w-md mx-auto">
-        {/* Interactive QR State Switcher Tabs */}
-        <div className="p-2 bg-gray-100 rounded-xl space-y-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 block">
-            Preview QR State Variations:
+    <StudentShell title="Digital Meal Pass" showBack>
+      <div className="space-y-5 max-w-md mx-auto">
+        {/* Pass State Simulation Controls */}
+        <div className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs space-y-2">
+          <span className="text-[11px] font-semibold text-slate-500 block text-center uppercase tracking-wider">
+            Simulate Pass Status:
           </span>
-          <div className="grid grid-cols-4 gap-1">
+          <div className="grid grid-cols-4 gap-1.5">
             <button
               onClick={() => setActiveState('valid')}
-              className={`py-1.5 px-1 text-xs font-semibold rounded-lg transition-all ${
-                activeState === 'valid' ? 'bg-emerald-600 text-white shadow' : 'bg-white text-gray-700'
+              className={`py-1.5 px-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                activeState === 'valid' ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
               Valid
             </button>
             <button
               onClick={() => setActiveState('used')}
-              className={`py-1.5 px-1 text-xs font-semibold rounded-lg transition-all ${
-                activeState === 'used' ? 'bg-amber-600 text-white shadow' : 'bg-white text-gray-700'
+              className={`py-1.5 px-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                activeState === 'used' ? 'bg-amber-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
               Used
             </button>
             <button
               onClick={() => setActiveState('expired')}
-              className={`py-1.5 px-1 text-xs font-semibold rounded-lg transition-all ${
-                activeState === 'expired' ? 'bg-red-600 text-white shadow' : 'bg-white text-gray-700'
+              className={`py-1.5 px-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                activeState === 'expired' ? 'bg-red-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
               Expired
             </button>
             <button
               onClick={() => setActiveState('cancelled')}
-              className={`py-1.5 px-1 text-xs font-semibold rounded-lg transition-all ${
-                activeState === 'cancelled' ? 'bg-gray-600 text-white shadow' : 'bg-white text-gray-700'
+              className={`py-1.5 px-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                activeState === 'cancelled' ? 'bg-slate-800 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
               Cancelled
@@ -56,25 +56,29 @@ export default function StudentQrPage() {
 
         {/* VALID STATE */}
         {activeState === 'valid' && (
-          <Card variant="qrPass" className="space-y-4 p-4 sm:p-5">
-            <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-              <div className="text-left">
-                <Badge variant="primary" size="sm">
+          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <Badge variant="primary" size="sm" className="mb-1">
                   {mockQRToken.mealType} Pass
                 </Badge>
-                <h3 className="text-base font-bold text-gray-900 mt-1">{currentStudent.name}</h3>
-                <p className="text-xs text-gray-500">{currentStudent.rollNumber} • {currentStudent.hostel}</p>
+                <h3 className="text-base font-bold text-slate-900 leading-tight">{currentStudent.name}</h3>
+                <p className="text-xs text-slate-500">{currentStudent.rollNumber} · {currentStudent.hostel}</p>
               </div>
-              <Badge variant="secondary" icon={<Clock className="w-3 h-3" />}>
-                14:32 Left
-              </Badge>
+              <div className="text-right">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                  <Clock className="w-3 h-3" />
+                  14:32 Left
+                </span>
+                <p className="text-[10px] text-slate-400 font-mono mt-1">Visvesvaraya Mess</p>
+              </div>
             </div>
 
-            {/* Large High-Contrast Scannable QR Container */}
-            <div className="p-4 sm:p-6 bg-white border-2 border-gray-900 rounded-2xl flex flex-col items-center justify-center space-y-3 shadow-inner my-2">
-              <div className="relative p-4 bg-white border border-gray-900 rounded-xl shadow-sm">
+            {/* High-Contrast Scannable QR Container */}
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg flex flex-col items-center justify-center space-y-3">
+              <div className="p-3 bg-white border border-slate-300 rounded-lg shadow-xs">
                 <svg
-                  className="w-56 h-56 sm:w-64 sm:h-64 text-gray-900"
+                  className="w-48 h-48 sm:w-56 sm:h-56 text-slate-950"
                   viewBox="0 0 100 100"
                   fill="currentColor"
                 >
@@ -92,49 +96,44 @@ export default function StudentQrPage() {
                   <rect x="35" y="80" width="12" height="12" />
                   <rect x="80" y="75" width="15" height="15" />
                 </svg>
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className="px-3 py-1 bg-blue-600 text-white text-xs font-bold rounded-md shadow-lg border border-white">
-                    VALID PASS
-                  </div>
-                </div>
               </div>
 
               <div className="text-center space-y-1">
-                <span className="text-xs font-mono font-bold text-gray-900 tracking-widest uppercase bg-gray-50 px-3 py-1 rounded-md border border-gray-300">
+                <span className="text-xs font-mono font-bold text-slate-900 tracking-wider bg-white px-3 py-1 rounded border border-slate-200 inline-block">
                   {mockQRToken.tokenCode}
                 </span>
-                <p className="text-xs font-semibold text-emerald-700 flex items-center justify-center gap-1.5 pt-1.5">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  Show QR code to Mess Staff at Station A for entry
+                <p className="text-xs font-semibold text-emerald-700 flex items-center justify-center gap-1 pt-1">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
+                  Present QR at Station A turnstile scanner
                 </p>
               </div>
             </div>
 
-            {/* Badges: Payment Status, Booking Status */}
-            <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-gray-200">
-              <div className="p-2 bg-gray-50 rounded-lg">
-                <span className="text-gray-500 block text-[10px]">Payment Status</span>
-                <span className="font-semibold text-emerald-700">Paid Online</span>
+            {/* Pass Metadata details */}
+            <div className="grid grid-cols-2 gap-2 text-xs pt-1">
+              <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Payment</span>
+                <span className="font-semibold text-slate-900">Monthly Pass (Paid)</span>
               </div>
-              <div className="p-2 bg-gray-50 rounded-lg">
-                <span className="text-gray-500 block text-[10px]">Booking Status</span>
-                <span className="font-semibold text-blue-700">Confirmed</span>
+              <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Verification</span>
+                <span className="font-semibold text-slate-900">Encrypted Token</span>
               </div>
             </div>
-          </Card>
+          </div>
         )}
 
         {/* USED STATE */}
         {activeState === 'used' && (
-          <Card className="border-2 border-amber-500 bg-amber-50/50 p-6 space-y-4">
-            <div className="w-14 h-14 bg-amber-600 text-white rounded-full flex items-center justify-center mx-auto shadow-md">
-              <AlertTriangle className="w-7 h-7" />
+          <Card className="border border-amber-200 bg-amber-50 p-5 space-y-3 text-center rounded-xl">
+            <div className="w-12 h-12 bg-amber-600 text-white rounded-full flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <Badge variant="warning">PASS ALREADY USED</Badge>
-              <h3 className="text-lg font-bold text-amber-900">Token Scanned Previously</h3>
+              <Badge variant="warning">PASS ALREADY CONSUMED</Badge>
+              <h3 className="text-base font-bold text-amber-950">Token Scanned Previously</h3>
               <p className="text-xs text-amber-800">
-                This QR pass was scanned at Station A on 25 Aug 2026 at 12:45 PM. Single entry allowed.
+                This QR pass was verified at Station A on 25 Aug 2026 at 12:45 PM. Single meal entry permitted per token.
               </p>
             </div>
           </Card>
@@ -142,15 +141,15 @@ export default function StudentQrPage() {
 
         {/* EXPIRED STATE */}
         {activeState === 'expired' && (
-          <Card className="border-2 border-red-500 bg-red-50/50 p-6 space-y-4">
-            <div className="w-14 h-14 bg-red-600 text-white rounded-full flex items-center justify-center mx-auto shadow-md">
-              <ShieldAlert className="w-7 h-7" />
+          <Card className="border border-red-200 bg-red-50 p-5 space-y-3 text-center rounded-xl">
+            <div className="w-12 h-12 bg-red-600 text-white rounded-full flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-6 h-6" />
             </div>
             <div className="space-y-1">
               <Badge variant="error">TOKEN EXPIRED</Badge>
-              <h3 className="text-lg font-bold text-red-900">Meal Session Ended</h3>
-              <p className="text-xs text-red-700">
-                This QR pass expired at 02:30 PM. Session is closed.
+              <h3 className="text-base font-bold text-red-950">Lunch Session Closed</h3>
+              <p className="text-xs text-red-800">
+                This QR pass expired at 02:30 PM cutoff time. Lunch service is now closed.
               </p>
             </div>
           </Card>
@@ -158,15 +157,15 @@ export default function StudentQrPage() {
 
         {/* CANCELLED STATE */}
         {activeState === 'cancelled' && (
-          <Card className="border-2 border-gray-400 bg-gray-50 p-6 space-y-4">
-            <div className="w-14 h-14 bg-gray-600 text-white rounded-full flex items-center justify-center mx-auto shadow-md">
-              <XCircle className="w-7 h-7" />
+          <Card className="border border-slate-200 bg-slate-100 p-5 space-y-3 text-center rounded-xl">
+            <div className="w-12 h-12 bg-slate-600 text-white rounded-full flex items-center justify-center mx-auto">
+              <XCircle className="w-6 h-6" />
             </div>
             <div className="space-y-1">
               <Badge variant="neutral">BOOKING CANCELLED</Badge>
-              <h3 className="text-lg font-bold text-gray-900">Pass Cancelled & Refunded</h3>
-              <p className="text-xs text-gray-600">
-                This meal booking was cancelled before session cut-off. Refund processed to original payment method.
+              <h3 className="text-base font-bold text-slate-900">Pass Cancelled</h3>
+              <p className="text-xs text-slate-600">
+                This meal booking was cancelled prior to cutoff. Refund credited to campus wallet.
               </p>
             </div>
           </Card>
@@ -175,3 +174,5 @@ export default function StudentQrPage() {
     </StudentShell>
   );
 }
+
+

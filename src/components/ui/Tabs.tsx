@@ -20,12 +20,17 @@ export const Tabs: React.FC<TabsProps> = ({
   tabs,
   activeTab,
   onChange,
-  variant = 'pills',
+  variant = 'underline',
   className,
 }) => {
-  if (variant === 'underline') {
+  if (variant === 'pills') {
     return (
-      <div className={cn('flex items-center border-b border-gray-200 gap-6', className)}>
+      <div
+        className={cn(
+          'inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg gap-1',
+          className
+        )}
+      >
         {tabs.map((tab) => {
           const isActive = tab.id === activeTab;
           return (
@@ -33,10 +38,10 @@ export const Tabs: React.FC<TabsProps> = ({
               key={tab.id}
               onClick={() => onChange(tab.id)}
               className={cn(
-                'flex items-center gap-2 py-3 px-1 text-sm font-medium border-b-2 transition-colors duration-150',
+                'flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer select-none',
                 isActive
-                  ? 'border-blue-600 text-blue-600 font-semibold'
-                  : 'border-transparent text-gray-500 hover:text-gray-900 hover:border-gray-300'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               )}
             >
               {tab.icon}
@@ -44,8 +49,8 @@ export const Tabs: React.FC<TabsProps> = ({
               {typeof tab.count === 'number' && (
                 <span
                   className={cn(
-                    'px-2 py-0.5 text-xs font-semibold rounded-full',
-                    isActive ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'
+                    'px-1.5 py-0.2 text-[10px] font-bold rounded',
+                    isActive ? 'bg-slate-100 text-slate-700' : 'bg-slate-200 text-slate-600'
                   )}
                 >
                   {tab.count}
@@ -59,12 +64,7 @@ export const Tabs: React.FC<TabsProps> = ({
   }
 
   return (
-    <div
-      className={cn(
-        'inline-flex items-center p-1 bg-gray-100 rounded-lg gap-1',
-        className
-      )}
-    >
+    <div className={cn('flex items-center border-b border-slate-200 gap-6 overflow-x-auto', className)}>
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
         return (
@@ -72,10 +72,10 @@ export const Tabs: React.FC<TabsProps> = ({
             key={tab.id}
             onClick={() => onChange(tab.id)}
             className={cn(
-              'flex items-center gap-2 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-all duration-150',
+              'flex items-center gap-2 py-3 px-1 text-sm font-semibold border-b-2 transition-colors shrink-0 cursor-pointer',
               isActive
-                ? 'bg-white text-gray-900 shadow-sm font-semibold'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/50'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
             )}
           >
             {tab.icon}
@@ -83,8 +83,8 @@ export const Tabs: React.FC<TabsProps> = ({
             {typeof tab.count === 'number' && (
               <span
                 className={cn(
-                  'px-2 py-0.5 text-[11px] font-semibold rounded-full',
-                  isActive ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-600'
+                  'px-2 py-0.5 text-xs font-bold rounded-full',
+                  isActive ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600'
                 )}
               >
                 {tab.count}
@@ -96,3 +96,5 @@ export const Tabs: React.FC<TabsProps> = ({
     </div>
   );
 };
+
+

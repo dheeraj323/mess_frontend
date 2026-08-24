@@ -28,24 +28,24 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none';
+      'inline-flex items-center justify-center font-semibold rounded-lg transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer text-center';
 
     const variantStyles = {
       primary:
-        'bg-blue-600 text-white hover:bg-blue-700 shadow-sm focus-visible:ring-blue-500',
+        'bg-blue-600 text-white hover:bg-blue-700 focus-visible:ring-blue-500 shadow-xs',
       secondary:
-        'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm focus-visible:ring-emerald-500',
+        'bg-slate-900 text-white hover:bg-slate-800 focus-visible:ring-slate-900 shadow-xs',
       outline:
-        'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 focus-visible:ring-blue-500',
+        'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 focus-visible:ring-blue-500 shadow-xs',
       ghost:
-        'bg-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus-visible:ring-blue-500',
+        'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-slate-400',
       danger:
-        'bg-red-600 text-white hover:bg-red-700 shadow-sm focus-visible:ring-red-500',
+        'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500 shadow-xs',
     };
 
     const sizeStyles = {
       sm: 'h-8 px-3 text-xs gap-1.5',
-      md: 'h-10 px-4 text-sm gap-2',
+      md: 'h-9 px-4 text-sm gap-2',
       lg: 'h-11 px-5 text-sm gap-2',
     };
 
@@ -63,7 +63,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {isLoading ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
+          <Loader2 className="w-4 h-4 animate-spin shrink-0" />
         ) : (
           leftIcon
         )}
@@ -75,3 +75,5 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 );
 
 Button.displayName = 'Button';
+
+

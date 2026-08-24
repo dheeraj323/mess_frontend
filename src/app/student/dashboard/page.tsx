@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { StudentShell } from '@/components/shells/StudentShell';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { currentStudent, todayMeals, mockBookings } from '@/data/mockData';
 import {
   Utensils,
@@ -14,6 +15,8 @@ import {
   CheckCircle2,
   ChevronRight,
   ShieldCheck,
+  Calendar,
+  AlertCircle,
 } from 'lucide-react';
 
 export default function StudentDashboardPage() {
@@ -24,80 +27,117 @@ export default function StudentDashboardPage() {
   const dateStr = today.toLocaleDateString('en-IN', {
     weekday: 'long',
     day: 'numeric',
-    month: 'long',
+    month: 'short',
+    year: 'numeric',
   });
-
-  const hour = today.getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   return (
     <StudentShell title="Home">
       <div className="space-y-6">
-        {/* Greeting Row */}
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm text-gray-500">{dateStr}</p>
-            <h1 className="text-2xl font-bold text-gray-900 mt-0.5">
-              {greeting}, {currentStudent.name.split(' ')[0]}
+        {/* Welcome Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-slate-500">{dateStr}</span>
+              <span className="text-slate-300">·</span>
+              <Badge variant="secondary" size="sm">Visvesvaraya Mess</Badge>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+              Welcome back, {currentStudent.name.split(' ')[0]}
             </h1>
-            <p className="text-sm text-gray-500 mt-0.5">
-              {currentStudent.hostel} · Room {currentStudent.roomNumber}
+            <p className="text-xs text-slate-500 font-medium">
+              {currentStudent.hostel} · Room {currentStudent.roomNumber} · Roll {currentStudent.rollNumber}
             </p>
           </div>
-          <Link href="/student/qr">
-            <Button variant="outline" size="sm" leftIcon={<QrCode className="w-4 h-4" />}>
-              QR Pass
-            </Button>
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link href="/student/qr">
+              <Button variant="primary" size="md" leftIcon={<QrCode className="w-4 h-4" />}>
+                Open QR Pass
+              </Button>
+            </Link>
+          </div>
         </div>
 
-        {/* Meal Plan + Next Meal strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* Meal Plan Card */}
-          <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl p-5 text-white flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-blue-200" />
-                  <span className="text-sm font-medium text-blue-200">Active Subscription</span>
-                </div>
-                <Badge variant="secondary" size="sm">Active</Badge>
+        {/* 2-Column Overview: Pass Plan & Next Meal */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Pass Subscription Overview (Left 5 Cols) */}
+          <div className="lg:col-span-5 bg-slate-900 text-white rounded-xl p-5 flex flex-col justify-between shadow-xs">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Pass Subscription</span>
+                <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-[11px] font-semibold rounded border border-emerald-500/30">
+                  Active
+                </span>
               </div>
-              <div className="text-xl font-bold tracking-tight">Standard Monthly Pass</div>
-              <p className="text-sm text-blue-200 mt-1">3 Meals/Day · Valid till end of month</p>
+
+              <div>
+                <h3 className="text-xl font-bold text-white tracking-tight">{currentStudent.mealPlan}</h3>
+                <p className="text-xs text-slate-400 mt-0.5">3 Meals Daily · Monthly Auto-Renew</p>
+              </div>
+
+              <div className="bg-slate-800/80 rounded-lg p-3 grid grid-cols-2 gap-2 text-xs border border-slate-700">
+                <div>
+                  <p className="text-slate-400 text-[11px]">Meal Balance</p>
+                  <p className="text-base font-bold text-white">72 Meals Left</p>
+                </div>
+                <div>
+                  <p className="text-slate-400 text-[11px]">Mess Warden</p>
+                  <p className="font-semibold text-slate-200">Prof. K. Sharma</p>
+                </div>
+              </div>
             </div>
-            <Link href="/student/profile" className="mt-4 flex items-center gap-1 text-sm font-medium text-white/80 hover:text-white transition-colors">
-              Manage subscription <ChevronRight className="w-4 h-4" />
+
+            <Link
+              href="/student/profile"
+              className="mt-5 flex items-center justify-between text-xs font-semibold text-slate-300 hover:text-white transition-colors pt-3 border-t border-slate-800"
+            >
+              <span>View subscription details & billing</span>
+              <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
 
-          {/* Next Meal Card */}
-          <div className="bg-white border border-gray-200 rounded-2xl p-5">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-medium text-gray-500">Upcoming meal</span>
-              <span className="flex items-center gap-1 text-xs text-amber-600 font-medium bg-amber-50 px-2 py-0.5 rounded-md">
-                <Clock className="w-3 h-3" />
-                Cutoff in 45m
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-lg font-bold text-gray-900">{nextMeal.title}</p>
-                <p className="text-sm text-gray-500">{nextMeal.startTime}–{nextMeal.endTime}</p>
+          {/* Next Meal Card (Right 7 Cols) */}
+          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col justify-between">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Upcoming Session</span>
+                <span className="inline-flex items-center gap-1.5 text-xs text-amber-800 font-semibold bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-md">
+                  <Clock className="w-3.5 h-3.5" />
+                  Cutoff in 45 min
+                </span>
               </div>
-              <span className="text-xl font-bold text-gray-900">₹{nextMeal.price}</span>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                <div>
+                  <Badge variant="primary" size="sm" className="mb-1">
+                    {nextMeal.type} Session
+                  </Badge>
+                  <h3 className="text-lg font-bold text-slate-900 tracking-tight">{nextMeal.title}</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">{nextMeal.description}</p>
+                </div>
+                <div className="text-left sm:text-right shrink-0">
+                  <span className="text-xl font-bold text-slate-900">₹{nextMeal.price}</span>
+                  <span className="block text-[10px] text-slate-400">Included in Pass</span>
+                </div>
+              </div>
             </div>
-            <div className="mt-4">
+
+            <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                <Clock className="w-4 h-4 text-slate-400" />
+                <span>Serving time: {nextMeal.startTime} – {nextMeal.endTime}</span>
+              </div>
+
               {hasBookedLunch ? (
-                <Link href="/student/qr">
-                  <Button fullWidth variant="secondary" size="sm" leftIcon={<QrCode className="w-4 h-4" />}>
-                    View QR Pass
+                <Link href="/student/qr" className="w-full sm:w-auto">
+                  <Button variant="secondary" size="md" leftIcon={<QrCode className="w-4 h-4" />}>
+                    View Digital Pass
                   </Button>
                 </Link>
               ) : (
-                <Link href={`/student/book?meal=${nextMeal.type}`}>
-                  <Button fullWidth variant="primary" size="sm" rightIcon={<ArrowRight className="w-4 h-4" />}>
-                    Book now
+                <Link href={`/student/book?meal=${nextMeal.type}`} className="w-full sm:w-auto">
+                  <Button variant="primary" size="md" rightIcon={<ArrowRight className="w-4 h-4" />}>
+                    Book Lunch Pass
                   </Button>
                 </Link>
               )}
@@ -105,16 +145,19 @@ export default function StudentDashboardPage() {
           </div>
         </div>
 
-        {/* Today's Meals */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-semibold text-gray-900">Today&apos;s schedule</h2>
-            <Link href="/student/history" className="text-sm text-blue-600 font-medium hover:text-blue-700">
-              View history
+        {/* Today's Full Schedule Grid */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 tracking-tight">Today's Meal Schedule</h2>
+              <p className="text-xs text-slate-500">Visvesvaraya Central Mess Hall</p>
+            </div>
+            <Link href="/student/history" className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1">
+              Booking History <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {todayMeals.map((meal) => {
               const isBooked = mockBookings.some(
                 (b) => b.mealType === meal.type && b.status === 'Booked'
@@ -126,42 +169,40 @@ export default function StudentDashboardPage() {
               return (
                 <div
                   key={meal.id}
-                  className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col gap-3 hover:border-gray-300 transition-colors"
+                  className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex flex-col justify-between gap-4"
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 bg-gray-50 rounded-lg flex items-center justify-center">
-                        <Utensils className="w-4 h-4 text-gray-400" />
-                      </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-semibold text-gray-900">{meal.type}</p>
-                        <p className="text-xs text-gray-400">{meal.startTime}–{meal.endTime}</p>
+                        <p className="text-sm font-bold text-slate-900">{meal.type}</p>
+                        <p className="text-xs text-slate-500">{meal.startTime}–{meal.endTime}</p>
                       </div>
+                      <span className="text-sm font-bold text-slate-900">₹{meal.price}</span>
                     </div>
-                    <span className="text-sm font-bold text-gray-700">₹{meal.price}</span>
+
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {meal.menuItems.join(', ')}
+                    </p>
                   </div>
 
-                  <p className="text-xs text-gray-500 leading-relaxed">
-                    {meal.menuItems.slice(0, 3).join(', ')}
-                    {meal.menuItems.length > 3 && ' …'}
-                  </p>
-
-                  <div className="border-t border-gray-100 pt-3">
+                  <div className="border-t border-slate-100 pt-3">
                     {isConsumed ? (
-                      <div className="flex items-center gap-1.5 text-sm text-emerald-600 font-medium">
-                        <CheckCircle2 className="w-4 h-4" />
-                        Consumed
+                      <div className="flex items-center justify-between text-xs font-semibold text-emerald-800 bg-emerald-50 p-2 rounded-lg border border-emerald-200">
+                        <span className="flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Meal Consumed
+                        </span>
+                        <span className="text-[11px] font-mono text-emerald-700">08:14 AM</span>
                       </div>
                     ) : isBooked ? (
                       <Link href="/student/qr" className="block">
-                        <Button fullWidth variant="secondary" size="sm">
-                          View QR Pass
+                        <Button fullWidth variant="secondary" size="sm" leftIcon={<QrCode className="w-4 h-4" />}>
+                          View Digital Pass
                         </Button>
                       </Link>
                     ) : (
                       <Link href={`/student/book?meal=${meal.type}`} className="block">
-                        <Button fullWidth variant="outline" size="sm">
-                          Book meal
+                        <Button fullWidth variant="outline" size="sm" rightIcon={<ArrowRight className="w-4 h-4" />}>
+                          Book Meal
                         </Button>
                       </Link>
                     )}
@@ -175,3 +216,5 @@ export default function StudentDashboardPage() {
     </StudentShell>
   );
 }
+
+
