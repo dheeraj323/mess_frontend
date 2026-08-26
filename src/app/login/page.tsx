@@ -72,6 +72,11 @@ interface AuthPageProps {
 function AuthFormContent({ initialMode }: AuthPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const dashboardPath = '/student/dashboard';
+
+  const navigateToDashboard = () => {
+    router.replace(dashboardPath);
+  };
 
   const queryMode = searchParams.get('mode');
   const [mode, setMode] = useState<'signin' | 'signup'>(
@@ -174,32 +179,22 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
       }
 
       const { error } = await signIn.password({
-        emailAddress: signInForm.identifier,
+        identifier: signInForm.identifier,
         password: signInForm.password,
       });
 
       if (error) {
-        const msg = formatClerkError(error, 'Invalid email or password');
-        setErrors({ identifier: msg });
-        setIsSignInLoading(false);
+        setErrors({ password: formatClerkError(error, 'Invalid email or password') });
         return;
       }
 
       if (signIn.status === 'complete') {
-        await signIn.finalize({
-          navigate: ({ session, decorateUrl }) => {
-            if (session?.currentTask) {
-              console.log(session?.currentTask);
-              return;
-            }
-            const url = decorateUrl('/student/dashboard');
-            if (url.startsWith('http')) {
-              window.location.href = url;
-            } else {
-              router.push(url);
-            }
-          },
-        });
+        const { error: finalizeError } = await signIn.finalize();
+        if (finalizeError) {
+          setErrors({ identifier: formatClerkError(finalizeError, 'Could not complete sign in') });
+          return;
+        }
+        navigateToDashboard();
       } else if (signIn.status === 'needs_second_factor') {
         // MFA required — not handled in this basic flow
         setErrors({ identifier: 'Multi-factor authentication is required but not yet supported in this UI.' });
@@ -240,20 +235,12 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
       }
 
       if (signIn.status === 'complete') {
-        await signIn.finalize({
-          navigate: ({ session, decorateUrl }) => {
-            if (session?.currentTask) {
-              console.log(session?.currentTask);
-              return;
-            }
-            const url = decorateUrl('/student/dashboard');
-            if (url.startsWith('http')) {
-              window.location.href = url;
-            } else {
-              router.push(url);
-            }
-          },
-        });
+        const { error: finalizeError } = await signIn.finalize();
+        if (finalizeError) {
+          setErrors({ identifier: formatClerkError(finalizeError, 'Could not complete sign in') });
+          return;
+        }
+        navigateToDashboard();
       } else {
         setDeviceTrustError('Verification incomplete. Please try again.');
       }
@@ -292,7 +279,7 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
       const firstName = nameParts[0] || signUpForm.fullName;
       const lastName = nameParts.slice(1).join(' ') || undefined;
 
-      const { error } = await signUp.password({
+      const { error } = await signUp.create({
         emailAddress: signUpForm.email,
         password: signUpForm.password,
         firstName,
@@ -305,28 +292,20 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
 
       if (error) {
         const msg = formatClerkError(error, 'Registration failed');
-        setErrors({ email: msg });
-        setIsSignUpLoading(false);
+        const field = msg.toLowerCase().includes('password') ? 'password' : 'email';
+        setErrors({ [field]: msg });
         return;
       }
 
       // A complete signup is already ready to finalize; requesting verification here
       // causes Clerk to reject the flow with a misleading error.
       if (signUp.status === 'complete') {
-        await signUp.finalize({
-          navigate: ({ session, decorateUrl }) => {
-            if (session?.currentTask) {
-              console.log(session?.currentTask);
-              return;
-            }
-            const url = decorateUrl('/student/dashboard');
-            if (url.startsWith('http')) {
-              window.location.href = url;
-            } else {
-              router.push(url);
-            }
-          },
-        });
+        const { error: finalizeError } = await signUp.finalize();
+        if (finalizeError) {
+          setErrors({ email: formatClerkError(finalizeError, 'Could not complete registration') });
+          return;
+        }
+        navigateToDashboard();
         setSignUpSuccess(true);
       } else if (
         signUp.status === 'missing_requirements' &&
@@ -369,20 +348,12 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
       }
 
       if (signUp.status === 'complete') {
-        await signUp.finalize({
-          navigate: ({ session, decorateUrl }) => {
-            if (session?.currentTask) {
-              console.log(session?.currentTask);
-              return;
-            }
-            const url = decorateUrl('/student/dashboard');
-            if (url.startsWith('http')) {
-              window.location.href = url;
-            } else {
-              router.push(url);
-            }
-          },
-        });
+        const { error: finalizeError } = await signUp.finalize();
+        if (finalizeError) {
+          setErrors({ email: formatClerkError(finalizeError, 'Could not complete registration') });
+          return;
+        }
+        navigateToDashboard();
         setSignUpSuccess(true);
         setVerifyingEmail(false);
       } else {
@@ -401,14 +372,14 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
       if (mode === 'signin' && signIn) {
         await signIn.sso({
           strategy: 'oauth_google',
-          redirectUrl: '/sso-callback',
-          redirectCallbackUrl: '/student/dashboard',
+          redirectUrl: `${window.location.origin}/sso-callback`,
+          redirectCallbackUrl: `${window.location.origin}/student/dashboard`,
         });
       } else if (signUp) {
         await signUp.sso({
           strategy: 'oauth_google',
-          redirectUrl: '/sso-callback',
-          redirectCallbackUrl: '/student/dashboard',
+          redirectUrl: `${window.location.origin}/sso-callback`,
+          redirectCallbackUrl: `${window.location.origin}/student/dashboard`,
         });
       }
     } catch (err: unknown) {
@@ -503,20 +474,12 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
 
       if (signIn.status === 'complete') {
         setResetStep('done');
-        await signIn.finalize({
-          navigate: ({ session, decorateUrl }) => {
-            if (session?.currentTask) {
-              console.log(session?.currentTask);
-              return;
-            }
-            const url = decorateUrl('/student/dashboard');
-            if (url.startsWith('http')) {
-              window.location.href = url;
-            } else {
-              router.push(url);
-            }
-          },
-        });
+        const { error: finalizeError } = await signIn.finalize();
+        if (finalizeError) {
+          setErrors({ identifier: formatClerkError(finalizeError, 'Could not complete sign in') });
+          return;
+        }
+        navigateToDashboard();
       }
     } catch (err: unknown) {
       setResetError(formatClerkError(err, 'Failed to reset password'));
