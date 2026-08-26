@@ -22,6 +22,7 @@ import {
   ChevronLeft,
 } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
+import { Typography } from '@/components/ui/Typography';
 
 export interface AdminShellProps {
   children: React.ReactNode;
@@ -59,13 +60,17 @@ export const AdminShell: React.FC<AdminShellProps> = ({
         'flex items-center gap-3 px-4 py-4 border-b border-slate-800',
         sidebarCollapsed && 'lg:justify-center lg:px-2'
       )}>
-        <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shrink-0">
+        <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shrink-0 shadow-xs">
           <Utensils className="w-4 h-4 text-white" />
         </div>
         {!sidebarCollapsed && (
           <div className="min-w-0">
-            <p className="text-sm font-bold text-white tracking-tight truncate">MessPass</p>
-            <p className="text-xs text-slate-400 truncate">Admin Console</p>
+            <Typography variant="h6" color="inverse" className="font-bold tracking-tight truncate">
+              MessPass
+            </Typography>
+            <Typography variant="caption" color="subtle" className="truncate block">
+              Admin Console
+            </Typography>
           </div>
         )}
       </div>
@@ -137,7 +142,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
         <SidebarContent />
         <button
           onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-          className="absolute -right-3 top-14 w-6 h-6 bg-slate-800 border border-slate-700 text-slate-300 hover:text-white rounded-full flex items-center justify-center shadow-sm cursor-pointer"
+          className="absolute -right-3 top-14 w-6 h-6 bg-slate-800 border border-slate-700 text-slate-300 hover:text-white rounded-full flex items-center justify-center shadow-xs cursor-pointer"
           aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           <ChevronLeft className={cn('w-3.5 h-3.5 transition-transform duration-150', sidebarCollapsed && 'rotate-180')} />
@@ -148,13 +153,13 @@ export const AdminShell: React.FC<AdminShellProps> = ({
       {mobileMenuOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-slate-950/50"
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
           <div className="relative w-60 bg-slate-900 h-full shadow-lg flex flex-col z-10">
             <button
               onClick={() => setMobileMenuOpen(false)}
-              className="absolute top-3.5 right-3 text-slate-400 hover:text-white p-1"
+              className="absolute top-3.5 right-3 text-slate-400 hover:text-white p-1 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -166,18 +171,24 @@ export const AdminShell: React.FC<AdminShellProps> = ({
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 sm:px-6 h-14 flex items-center justify-between gap-4 shadow-xs">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg"
+              className="lg:hidden p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-bold text-slate-900 truncate">{title}</h1>
-              {subtitle && <p className="text-xs text-slate-500 hidden sm:block truncate">{subtitle}</p>}
+              <Typography variant="h5" color="primary" className="truncate">
+                {title}
+              </Typography>
+              {subtitle && (
+                <Typography variant="caption" color="muted" className="hidden sm:block truncate">
+                  {subtitle}
+                </Typography>
+              )}
             </div>
           </div>
 
@@ -188,7 +199,9 @@ export const AdminShell: React.FC<AdminShellProps> = ({
             </button>
             <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-slate-200">
               <Avatar name="Vikram Singh" size="sm" status="active" />
-              <span className="text-xs font-semibold text-slate-700">Vikram Singh</span>
+              <Typography variant="caption" color="secondary" className="font-semibold">
+                Vikram Singh
+              </Typography>
             </div>
           </div>
         </header>
@@ -198,8 +211,14 @@ export const AdminShell: React.FC<AdminShellProps> = ({
           {title && (
             <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">{title}</h2>
-                {subtitle && <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{subtitle}</p>}
+                <Typography variant="h2" color="primary">
+                  {title}
+                </Typography>
+                {subtitle && (
+                  <Typography variant="body-small" color="muted" className="mt-0.5">
+                    {subtitle}
+                  </Typography>
+                )}
               </div>
               {action && <div className="sm:hidden">{action}</div>}
             </div>
@@ -210,5 +229,3 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     </div>
   );
 };
-
-

@@ -121,12 +121,12 @@ export default function StaffScannerPage() {
       <div className="space-y-6 pb-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
           {/* Left Column: Camera Viewport */}
-          <div className="bg-slate-900 text-white p-5 border border-slate-800 rounded-xl text-center space-y-4">
+          <div className="bg-white text-slate-900 p-5 border border-slate-200 shadow-sm rounded-xl text-center space-y-4">
             {/* Viewfinder Header */}
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 bg-emerald-500 rounded-full" />
-                <span className="text-xs font-bold tracking-wider text-slate-300 uppercase">
+                <span className="text-xs font-bold tracking-wider text-slate-700 uppercase">
                   {cameraState === 'ready' && 'CAMERA SCANNER ACTIVE'}
                   {cameraState === 'loading' && 'INITIALIZING...'}
                   {cameraState === 'permission_denied' && 'ACCESS BLOCKED'}
@@ -138,7 +138,7 @@ export default function StaffScannerPage() {
               <button
                 onClick={() => setFlashlightOn(!flashlightOn)}
                 className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                  flashlightOn ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'
+                  flashlightOn ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200'
                 }`}
                 title="Toggle Torch"
               >
@@ -147,20 +147,20 @@ export default function StaffScannerPage() {
             </div>
 
             {/* Viewport Frame */}
-            <div className="relative w-56 h-56 sm:w-64 sm:h-64 mx-auto border-2 border-dashed border-slate-700 rounded-xl flex flex-col items-center justify-center bg-slate-950 overflow-hidden">
-              {flashlightOn && <div className="absolute inset-0 bg-yellow-100/10 pointer-events-none" />}
+            <div className="relative w-56 h-56 sm:w-64 sm:h-64 mx-auto border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center bg-slate-50 overflow-hidden">
+              {flashlightOn && <div className="absolute inset-0 bg-yellow-400/20 pointer-events-none" />}
 
               {cameraState === 'loading' && (
                 <div className="space-y-2 text-center">
-                  <Loader2 className="w-6 h-6 text-emerald-400 animate-spin mx-auto" />
-                  <p className="text-xs text-slate-400">Connecting sensor...</p>
+                  <Loader2 className="w-6 h-6 text-emerald-600 animate-spin mx-auto" />
+                  <p className="text-xs text-slate-500">Connecting sensor...</p>
                 </div>
               )}
 
               {cameraState === 'ready' && (
                 <div className="text-center space-y-3">
-                  <QrCode className="w-16 h-16 text-slate-700 mx-auto" />
-                  <p className="text-xs text-slate-400 font-medium">
+                  <QrCode className="w-16 h-16 text-slate-400 mx-auto" />
+                  <p className="text-xs text-slate-500 font-medium">
                     Align student QR pass inside frame
                   </p>
                 </div>
@@ -169,29 +169,29 @@ export default function StaffScannerPage() {
               {cameraState === 'permission_denied' && (
                 <div className="space-y-2 text-center p-4">
                   <CameraOff className="w-8 h-8 text-red-500 mx-auto" />
-                  <p className="text-xs font-bold text-white">Camera Access Denied</p>
-                  <p className="text-[11px] text-slate-400">Allow camera permission in browser.</p>
+                  <p className="text-xs font-bold text-slate-900">Camera Access Denied</p>
+                  <p className="text-[11px] text-slate-500">Allow camera permission in browser.</p>
                 </div>
               )}
 
               {cameraState === 'qr_detected' && (
                 <div className="space-y-2 text-center">
-                  <ShieldCheck className="w-10 h-10 text-emerald-400 mx-auto" />
-                  <p className="text-xs font-bold text-emerald-400">QR Code Detected</p>
+                  <ShieldCheck className="w-10 h-10 text-emerald-600 mx-auto" />
+                  <p className="text-xs font-bold text-emerald-600">QR Code Detected</p>
                 </div>
               )}
 
               {cameraState === 'verifying' && (
                 <div className="space-y-2 text-center">
-                  <Loader2 className="w-8 h-8 text-emerald-400 animate-spin mx-auto" />
-                  <p className="text-xs font-bold text-white">Verifying Token...</p>
+                  <Loader2 className="w-8 h-8 text-emerald-600 animate-spin mx-auto" />
+                  <p className="text-xs font-bold text-slate-900">Verifying Token...</p>
                 </div>
               )}
 
               {cameraState === 'network_error' && (
                 <div className="space-y-2 text-center p-4">
                   <WifiOff className="w-8 h-8 text-red-500 mx-auto" />
-                  <p className="text-xs font-bold text-white">Gateway Timeout</p>
+                  <p className="text-xs font-bold text-slate-900">Gateway Timeout</p>
                   <Button size="sm" variant="danger" onClick={() => setCameraState('ready')}>
                     Retry Link
                   </Button>
@@ -199,19 +199,19 @@ export default function StaffScannerPage() {
               )}
             </div>
 
-            <div className="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
               <span>Turnstile: Station A</span>
-              <span className="font-mono text-emerald-400">120 scans/hr</span>
+              <span className="font-mono text-emerald-700 font-semibold">120 scans/hr</span>
             </div>
           </div>
 
           {/* Right Column: Manual Lookup & Simulation Controls */}
           <div className="space-y-4">
             {/* Manual Code Input */}
-            <div className="p-4 bg-slate-900 border border-slate-800 rounded-xl space-y-2.5 text-left">
-              <div className="flex items-center gap-2 text-white">
-                <KeyRound className="w-4 h-4 text-slate-400" />
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-xl space-y-2.5 text-left">
+              <div className="flex items-center gap-2 text-slate-900">
+                <KeyRound className="w-4 h-4 text-slate-500" />
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
                   Manual Code Lookup
                 </h4>
               </div>
@@ -220,7 +220,7 @@ export default function StaffScannerPage() {
                   placeholder="Enter Code (e.g. QR-LUNCH-882194)"
                   value={manualCode}
                   onChange={(e) => setManualCode(e.target.value)}
-                  className="font-mono text-xs uppercase bg-slate-950 border-slate-800 text-white placeholder:text-slate-600 focus:border-blue-500"
+                  className="font-mono text-xs uppercase bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus:border-emerald-500"
                 />
                 <Button type="submit" variant="secondary" size="md">
                   Verify
@@ -229,9 +229,9 @@ export default function StaffScannerPage() {
             </div>
 
             {/* Test Triggers */}
-            <div className="p-4 bg-slate-900 border border-slate-800 rounded-xl space-y-3 text-left">
+            <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-xl space-y-3 text-left">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
                   Gate Simulation Triggers
                 </h4>
                 <Badge variant="outline" size="sm">
@@ -244,14 +244,14 @@ export default function StaffScannerPage() {
                   fullWidth
                   variant="secondary"
                   size="md"
-                  leftIcon={<CheckCircle2 className="w-4 h-4 text-emerald-400" />}
+                  leftIcon={<CheckCircle2 className="w-4 h-4 text-emerald-600" />}
                   onClick={() => triggerMockScan('valid')}
                 >
                   Simulate VALID Pass (Admit Student)
                 </Button>
 
-                <div className="pt-2 border-t border-slate-800">
-                  <span className="text-[11px] font-semibold text-red-400 block mb-2">
+                <div className="pt-2 border-t border-slate-100">
+                  <span className="text-[11px] font-semibold text-red-600 block mb-2">
                     Simulate DENIED Reasons:
                   </span>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -269,7 +269,7 @@ export default function StaffScannerPage() {
                       <button
                         key={r}
                         onClick={() => triggerMockScan('invalid', r)}
-                        className="p-2 text-left bg-slate-950 border border-slate-800 hover:border-red-500/50 rounded-lg text-xs font-semibold text-red-400 transition-colors capitalize cursor-pointer"
+                        className="p-2 text-left bg-slate-50 border border-slate-200 hover:border-red-300 hover:bg-red-50 rounded-lg text-xs font-semibold text-red-600 transition-colors capitalize cursor-pointer"
                       >
                         {r.replace('_', ' ')}
                       </button>

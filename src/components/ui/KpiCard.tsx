@@ -1,6 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { Typography } from './Typography';
 
 export interface KpiCardProps {
   title: string;
@@ -31,14 +32,16 @@ export const KpiCard: React.FC<KpiCardProps> = ({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{title}</p>
+        <Typography variant="label" color="muted">
+          {title}
+        </Typography>
         {icon && <span className="text-slate-400">{icon}</span>}
       </div>
 
       <div className="space-y-1">
-        <div className="text-2xl font-bold text-slate-900 tabular-nums tracking-tight">
+        <Typography variant="h2" color="primary" className="tabular-nums">
           {value}
-        </div>
+        </Typography>
         {(subtitle || change) && (
           <div className="flex items-center gap-2 flex-wrap text-xs">
             {change && (
@@ -56,12 +59,14 @@ export const KpiCard: React.FC<KpiCardProps> = ({
                 {change.value}
               </span>
             )}
-            {subtitle && <span className="text-slate-500">{subtitle}</span>}
+            {subtitle && (
+              <Typography variant="caption" color="muted">
+                {subtitle}
+              </Typography>
+            )}
           </div>
         )}
       </div>
     </div>
   );
 };
-
-

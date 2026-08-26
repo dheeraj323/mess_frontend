@@ -3,207 +3,215 @@
 import React from 'react';
 import Link from 'next/link';
 import { StudentShell } from '@/components/shells/StudentShell';
-import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
-import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { currentStudent, todayMeals, mockBookings } from '@/data/mockData';
 import {
-  Utensils,
   QrCode,
   Clock,
   ArrowRight,
   CheckCircle2,
+  Users,
+  Bell,
   ChevronRight,
-  ShieldCheck,
-  Calendar,
-  AlertCircle,
+  Check,
+  AlertTriangle,
+  CalendarCheck,
 } from 'lucide-react';
 
 export default function StudentDashboardPage() {
-  const nextMeal = todayMeals[1]; // Lunch
-  const hasBookedLunch = mockBookings.some((b) => b.mealType === 'Lunch' && b.status === 'Booked');
+  // Main daily meals excluding snacks
+  const displayMeals = todayMeals.filter((m) => m.type !== 'Snack');
+
+  // Filter bookings for current student on today's date
+  const studentBookings = mockBookings.filter(
+    (b) => b.studentId === currentStudent.id && b.date === '2026-08-25'
+  );
+
+  // Next meal is Lunch (index 1)
+  const nextMeal = displayMeals[1];
+  const nextMealBooking = studentBookings.find((b) => b.mealType === nextMeal.type);
+  const isNextMealBooked =
+    nextMealBooking?.status === 'Booked' || nextMealBooking?.status === 'Consumed';
 
   const today = new Date();
   const dateStr = today.toLocaleDateString('en-IN', {
     weekday: 'long',
     day: 'numeric',
     month: 'short',
-    year: 'numeric',
   });
+
+  const bookedCount = studentBookings.filter(
+    (b) => (b.status === 'Booked' || b.status === 'Consumed') && b.mealType !== 'Snack'
+  ).length;
 
   return (
     <StudentShell title="Home">
-      <div className="space-y-6">
-        {/* Welcome Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-500">{dateStr}</span>
-              <span className="text-slate-300">·</span>
-              <Badge variant="secondary" size="sm">Visvesvaraya Mess</Badge>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Welcome back, {currentStudent.name.split(' ')[0]}
+      <div className="max-w-lg mx-auto px-1 space-y-6 pb-10">
+
+        {/* 1. Greeting */}
+        <div className="flex items-end justify-between pt-1">
+          <div>
+            <p className="text-[13px] text-slate-500 font-medium mb-0.5">Good morning</p>
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight leading-none">
+              {currentStudent.name.split(' ')[0]}
             </h1>
-            <p className="text-xs text-slate-500 font-medium">
-              {currentStudent.hostel} · Room {currentStudent.roomNumber} · Roll {currentStudent.rollNumber}
-            </p>
           </div>
-          <div className="flex items-center gap-3">
-            <Link href="/student/qr">
-              <Button variant="primary" size="md" leftIcon={<QrCode className="w-4 h-4" />}>
-                Open QR Pass
-              </Button>
-            </Link>
-          </div>
+          <span className="text-[12px] text-slate-400 font-medium pb-0.5">{dateStr}</span>
         </div>
 
-        {/* 2-Column Overview: Pass Plan & Next Meal */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Pass Subscription Overview (Left 5 Cols) */}
-          <div className="lg:col-span-5 bg-slate-900 text-white rounded-xl p-5 flex flex-col justify-between shadow-xs">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Pass Subscription</span>
-                <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-[11px] font-semibold rounded border border-emerald-500/30">
-                  Active
-                </span>
-              </div>
+        {/* 2. Today booking status pills */}
+        <div className="flex items-center gap-2">
+          <CalendarCheck className="w-4 h-4 text-slate-400 shrink-0" />
+          <span className="text-[12px] text-slate-500 font-medium mr-1">Today</span>
+          {displayMeals.map((meal) => {
+            const booking = studentBookings.find((b) => b.mealType === meal.type);
+            const isDone = booking?.status === 'Consumed' || booking?.status === 'Booked';
+            return (
+              <span
+                key={meal.id}
+                className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full ${
+                  isDone
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-slate-100 text-slate-500 border border-slate-200'
+                }`}
+              >
+                {isDone && <Check className="w-2.5 h-2.5" />}
+                {meal.type}
+              </span>
+            );
+          })}
+          <span className="ml-auto text-[11px] text-slate-400 font-medium whitespace-nowrap">
+            {bookedCount}/{displayMeals.length} booked
+          </span>
+        </div>
 
-              <div>
-                <h3 className="text-xl font-bold text-white tracking-tight">{currentStudent.mealPlan}</h3>
-                <p className="text-xs text-slate-400 mt-0.5">3 Meals Daily · Monthly Auto-Renew</p>
-              </div>
-
-              <div className="bg-slate-800/80 rounded-lg p-3 grid grid-cols-2 gap-2 text-xs border border-slate-700">
-                <div>
-                  <p className="text-slate-400 text-[11px]">Meal Balance</p>
-                  <p className="text-base font-bold text-white">72 Meals Left</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 text-[11px]">Mess Warden</p>
-                  <p className="font-semibold text-slate-200">Prof. K. Sharma</p>
-                </div>
-              </div>
+        {/* 3. Next Meal card */}
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          {/* Solid header bar */}
+          <div className="bg-blue-600 px-4 py-2.5 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold text-blue-200 uppercase tracking-wider">
+                Next Meal
+              </span>
+              <span className="w-1 h-1 rounded-full bg-blue-400" />
+              <span className="text-[11px] font-bold text-white uppercase tracking-wider">
+                {nextMeal.type}
+              </span>
             </div>
-
-            <Link
-              href="/student/profile"
-              className="mt-5 flex items-center justify-between text-xs font-semibold text-slate-300 hover:text-white transition-colors pt-3 border-t border-slate-800"
-            >
-              <span>View subscription details & billing</span>
-              <ChevronRight className="w-4 h-4" />
-            </Link>
+            <div className="flex items-center gap-1 text-blue-100 text-[11px] font-medium">
+              <Clock className="w-3 h-3" />
+              {nextMeal.startTime} – {nextMeal.endTime}
+            </div>
           </div>
 
-          {/* Next Meal Card (Right 7 Cols) */}
-          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col justify-between">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Upcoming Session</span>
-                <span className="inline-flex items-center gap-1.5 text-xs text-amber-800 font-semibold bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-md">
-                  <Clock className="w-3.5 h-3.5" />
-                  Cutoff in 45 min
-                </span>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                <div>
-                  <Badge variant="primary" size="sm" className="mb-1">
-                    {nextMeal.type} Session
-                  </Badge>
-                  <h3 className="text-lg font-bold text-slate-900 tracking-tight">{nextMeal.title}</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">{nextMeal.description}</p>
-                </div>
-                <div className="text-left sm:text-right shrink-0">
-                  <span className="text-xl font-bold text-slate-900">₹{nextMeal.price}</span>
-                  <span className="block text-[10px] text-slate-400">Included in Pass</span>
-                </div>
-              </div>
+          {/* Body */}
+          <div className="px-4 py-4 space-y-3">
+            <div>
+              <h2 className="text-[17px] font-bold text-slate-900 leading-snug">
+                {nextMeal.title}
+              </h2>
+              <p className="text-[12px] text-slate-500 mt-1 leading-relaxed">
+                {nextMeal.menuItems.join(' · ')}
+              </p>
             </div>
 
-            <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <Clock className="w-4 h-4 text-slate-400" />
-                <span>Serving time: {nextMeal.startTime} – {nextMeal.endTime}</span>
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <div className="flex items-center gap-1.5 text-[11px] text-amber-700 font-medium">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                Booking closes in 45 min
               </div>
-
-              {hasBookedLunch ? (
-                <Link href="/student/qr" className="w-full sm:w-auto">
-                  <Button variant="secondary" size="md" leftIcon={<QrCode className="w-4 h-4" />}>
-                    View Digital Pass
-                  </Button>
+              {isNextMealBooked ? (
+                <Link href="/student/qr">
+                  <button className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-[13px] font-semibold px-4 py-2 rounded-lg transition-colors shrink-0">
+                    <QrCode className="w-4 h-4" />
+                    Show QR Pass
+                  </button>
                 </Link>
               ) : (
-                <Link href={`/student/book?meal=${nextMeal.type}`} className="w-full sm:w-auto">
-                  <Button variant="primary" size="md" rightIcon={<ArrowRight className="w-4 h-4" />}>
-                    Book Lunch Pass
-                  </Button>
+                <Link href={`/student/book?meal=${nextMeal.type}`}>
+                  <button className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-[13px] font-semibold px-4 py-2 rounded-lg transition-colors shrink-0">
+                    Book Lunch
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </Link>
               )}
             </div>
           </div>
         </div>
 
-        {/* Today's Full Schedule Grid */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-bold text-slate-900 tracking-tight">Today's Meal Schedule</h2>
-              <p className="text-xs text-slate-500">Visvesvaraya Central Mess Hall</p>
-            </div>
-            <Link href="/student/history" className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1">
-              Booking History <ChevronRight className="w-3.5 h-3.5" />
+        {/* 4. Today's Meals Timeline */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-[13px] font-bold text-slate-800 uppercase tracking-wider">
+              Today&apos;s meals
+            </h2>
+            <Link
+              href="/student/history"
+              className="text-[12px] text-blue-600 font-semibold hover:underline flex items-center gap-0.5"
+            >
+              History <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {todayMeals.map((meal) => {
-              const isBooked = mockBookings.some(
-                (b) => b.mealType === meal.type && b.status === 'Booked'
-              );
-              const isConsumed = mockBookings.some(
-                (b) => b.mealType === meal.type && b.status === 'Consumed'
-              );
+          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm divide-y divide-slate-100">
+            {displayMeals.map((meal, idx) => {
+              const booking = studentBookings.find((b) => b.mealType === meal.type);
+              const isBooked = booking?.status === 'Booked';
+              const isConsumed = booking?.status === 'Consumed';
+              const isNext = meal.id === nextMeal.id;
 
               return (
                 <div
                   key={meal.id}
-                  className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex flex-col justify-between gap-4"
+                  className={`flex items-center gap-3 px-4 py-3.5 ${
+                    isConsumed ? 'opacity-60' : ''
+                  } ${isNext ? 'bg-blue-50/50' : ''}`}
                 >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-bold text-slate-900">{meal.type}</p>
-                        <p className="text-xs text-slate-500">{meal.startTime}–{meal.endTime}</p>
-                      </div>
-                      <span className="text-sm font-bold text-slate-900">₹{meal.price}</span>
-                    </div>
+                  {/* Status dot */}
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 mt-0.5 self-start ${
+                      isConsumed
+                        ? 'bg-emerald-500'
+                        : isNext
+                        ? 'bg-blue-600 animate-pulse'
+                        : 'bg-slate-300'
+                    }`}
+                  />
 
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      {meal.menuItems.join(', ')}
+                  {/* Meal info */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-baseline gap-2">
+                      <span className={`text-[13px] font-bold ${isConsumed ? 'text-slate-500' : 'text-slate-900'}`}>
+                        {meal.type}
+                      </span>
+                      <span className="text-[11px] text-slate-400 font-medium">
+                        {meal.startTime} – {meal.endTime}
+                      </span>
+                    </div>
+                    <p className={`text-[12px] mt-0.5 truncate ${isConsumed ? 'text-slate-400' : 'text-slate-600'}`}>
+                      {meal.title}
                     </p>
                   </div>
 
-                  <div className="border-t border-slate-100 pt-3">
+                  {/* Action */}
+                  <div className="shrink-0">
                     {isConsumed ? (
-                      <div className="flex items-center justify-between text-xs font-semibold text-emerald-800 bg-emerald-50 p-2 rounded-lg border border-emerald-200">
-                        <span className="flex items-center gap-1.5">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Meal Consumed
-                        </span>
-                        <span className="text-[11px] font-mono text-emerald-700">08:14 AM</span>
-                      </div>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                        <CheckCircle2 className="w-3 h-3" />
+                        Consumed
+                      </span>
                     ) : isBooked ? (
-                      <Link href="/student/qr" className="block">
-                        <Button fullWidth variant="secondary" size="sm" leftIcon={<QrCode className="w-4 h-4" />}>
-                          View Digital Pass
-                        </Button>
+                      <Link href="/student/qr">
+                        <button className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
+                          <QrCode className="w-3.5 h-3.5" />
+                          View Pass
+                        </button>
                       </Link>
                     ) : (
-                      <Link href={`/student/book?meal=${meal.type}`} className="block">
-                        <Button fullWidth variant="outline" size="sm" rightIcon={<ArrowRight className="w-4 h-4" />}>
-                          Book Meal
-                        </Button>
+                      <Link href={`/student/book?meal=${meal.type}`}>
+                        <button className="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 px-3 py-1.5 rounded-lg transition-colors">
+                          Book
+                          <ArrowRight className="w-3 h-3" />
+                        </button>
                       </Link>
                     )}
                   </div>
@@ -212,9 +220,30 @@ export default function StudentDashboardPage() {
             })}
           </div>
         </div>
+
+        {/* 5. Info Footer */}
+        <div className="space-y-2">
+          <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-[12px] text-slate-600 shadow-sm">
+            <Users className="w-4 h-4 text-slate-400 shrink-0" />
+            <span>
+              <span className="font-semibold text-slate-700">Dining hall</span>
+              {' · '}Low crowd · 28% capacity
+            </span>
+          </div>
+          <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[12px] text-slate-600">
+            <Bell className="w-4 h-4 text-slate-400 shrink-0 mt-px" />
+            <p>
+              <span className="font-semibold text-slate-700">Notice:</span>{' '}
+              Night canteen open until 11:30 PM during end-semester exams.
+            </p>
+          </div>
+        </div>
+
       </div>
     </StudentShell>
   );
 }
+
+
 
 

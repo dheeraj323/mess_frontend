@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { Typography } from './Typography';
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: 'default' | 'flat' | 'muted';
@@ -43,8 +44,24 @@ export const CardHeader = ({
     {...props}
   >
     <div>
-      {title && <h3 className="text-base font-bold text-slate-900 tracking-tight">{title}</h3>}
-      {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+      {title && (
+        typeof title === 'string' ? (
+          <Typography variant="h4" color="primary" className="tracking-tight">
+            {title}
+          </Typography>
+        ) : (
+          title
+        )
+      )}
+      {subtitle && (
+        typeof subtitle === 'string' ? (
+          <Typography variant="caption" color="muted" className="mt-0.5 block">
+            {subtitle}
+          </Typography>
+        ) : (
+          subtitle
+        )
+      )}
       {children}
     </div>
     {action && <div className="shrink-0">{action}</div>}
@@ -73,5 +90,3 @@ export const CardFooter = ({
     {children}
   </div>
 );
-
-

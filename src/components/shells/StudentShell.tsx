@@ -4,8 +4,9 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { Home, Utensils, QrCode, History, User, ArrowLeft } from 'lucide-react';
+import { Home, UtensilsCrossed, QrCode, History, User, ArrowLeft } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
+import { Typography } from '@/components/ui/Typography';
 import { currentStudent } from '@/data/mockData';
 
 export interface StudentShellProps {
@@ -25,7 +26,7 @@ export const StudentShell: React.FC<StudentShellProps> = ({
 
   const navItems = [
     { label: 'Home', href: '/student/dashboard', icon: Home },
-    { label: 'Book Meal', href: '/student/book', icon: Utensils },
+    { label: 'Book Meal', href: '/student/book', icon: UtensilsCrossed },
     { label: 'QR Pass', href: '/student/qr', icon: QrCode },
     { label: 'History', href: '/student/history', icon: History },
     { label: 'Profile', href: '/student/profile', icon: User },
@@ -34,7 +35,7 @@ export const StudentShell: React.FC<StudentShellProps> = ({
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-900">
       {/* Top Header */}
-      <header className="sticky top-0 z-40 w-full bg-white border-b border-slate-200">
+      <header className="sticky top-0 z-40 w-full bg-white border-b border-slate-200 shadow-xs">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           {/* Left: Brand / Back */}
           <div className="flex items-center gap-3">
@@ -48,23 +49,23 @@ export const StudentShell: React.FC<StudentShellProps> = ({
               </button>
             ) : (
               <Link href="/student/dashboard" className="flex items-center gap-2.5">
-                <div className="w-8 h-8 bg-blue-600 text-white rounded-lg flex items-center justify-center shrink-0">
-                  <Utensils className="w-4 h-4" />
+                <div className="w-8 h-8 bg-blue-600 text-white rounded-lg flex items-center justify-center shrink-0 shadow-xs">
+                  <UtensilsCrossed className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-sm font-bold text-slate-900 tracking-tight block leading-none">
+                  <Typography variant="h6" color="primary" className="leading-none block font-bold">
                     MessPass
-                  </span>
-                  <span className="text-[10px] font-semibold text-slate-500 leading-none block mt-0.5">
+                  </Typography>
+                  <Typography variant="caption" color="muted" className="text-[10px] leading-none block mt-0.5 font-semibold">
                     {currentStudent.hostel}
-                  </span>
+                  </Typography>
                 </div>
               </Link>
             )}
             {title && showBack && (
-              <span className="text-sm font-bold text-slate-900">
+              <Typography variant="h5" color="primary">
                 {title}
-              </span>
+              </Typography>
             )}
           </div>
 
@@ -120,7 +121,7 @@ export const StudentShell: React.FC<StudentShellProps> = ({
       </main>
 
       {/* Mobile Bottom Bar Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 shadow-lg">
         <div className="max-w-md mx-auto px-2 py-1.5 flex items-center justify-around">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -148,5 +149,3 @@ export const StudentShell: React.FC<StudentShellProps> = ({
     </div>
   );
 };
-
-

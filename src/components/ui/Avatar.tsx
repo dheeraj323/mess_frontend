@@ -46,16 +46,16 @@ export const Avatar: React.FC<AvatarProps> = ({
   };
 
   const statusColors = {
-    active: 'bg-[#006c49]',
-    inactive: 'bg-[#777587]',
-    suspended: 'bg-[#ba1a1a]',
+    active: 'bg-emerald-600',
+    inactive: 'bg-slate-400',
+    suspended: 'bg-red-600',
   };
 
   return (
     <div className="relative inline-block" {...props}>
       <div
         className={cn(
-          'relative flex items-center justify-center rounded-full overflow-hidden bg-[#4f46e5] text-white font-semibold shadow-sm border-2 border-white',
+          'relative flex items-center justify-center rounded-full overflow-hidden bg-blue-600 text-white font-semibold shadow-xs border-2 border-white',
           sizeStyles[size],
           className
         )}

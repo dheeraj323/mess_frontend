@@ -8,6 +8,7 @@ import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { Typography } from '@/components/ui/Typography';
 import { mockTokenAttempts } from '@/data/mockData';
 import {
   Utensils,
@@ -48,7 +49,9 @@ export default function AdminDashboardPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
         <div className="flex items-center gap-2 text-slate-700 font-medium text-xs sm:text-sm">
           <Calendar className="w-4 h-4 text-blue-600" />
-          <span>Active Mess Operations for</span>
+          <Typography variant="body-small" color="secondary" className="font-medium">
+            Active Mess Operations for
+          </Typography>
           <Badge variant="primary" size="sm">Visvesvaraya Mess</Badge>
         </div>
         <div className="flex items-center gap-2.5">
@@ -104,8 +107,12 @@ export default function AdminDashboardPage() {
         {/* Session Breakdown (3 Cols) */}
         <div className="lg:col-span-3 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">Today's Meal Sessions</h3>
-            <span className="text-xs text-slate-500">3 Sessions Total</span>
+            <Typography variant="h5" color="primary">
+              Today's Meal Sessions
+            </Typography>
+            <Typography variant="caption" color="muted">
+              3 Sessions Total
+            </Typography>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -115,31 +122,49 @@ export default function AdminDashboardPage() {
                 <div key={m.type} className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 shadow-xs">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-bold text-slate-900 leading-none">{m.type}</p>
-                      <p className="text-xs text-slate-500 mt-1">{m.timing}</p>
+                      <Typography variant="h6" color="primary" className="leading-none">
+                        {m.type}
+                      </Typography>
+                      <Typography variant="caption" color="muted" className="mt-1 block">
+                        {m.timing}
+                      </Typography>
                     </div>
-                    <span className="text-xs font-bold text-slate-900">₹{m.revenue.toLocaleString()}</span>
+                    <Typography variant="caption" color="primary" className="font-bold">
+                      ₹{m.revenue.toLocaleString()}
+                    </Typography>
                   </div>
 
                   <div className="grid grid-cols-3 gap-1 text-center">
                     <div className="bg-slate-50 rounded-md py-1.5 border border-slate-100">
-                      <p className="text-[10px] font-semibold text-slate-400 uppercase">Booked</p>
-                      <p className="text-xs font-bold text-slate-900">{m.bookings}</p>
+                      <Typography variant="caption" color="subtle" className="text-[10px] font-semibold uppercase block">
+                        Booked
+                      </Typography>
+                      <Typography variant="caption" color="primary" className="font-bold block">
+                        {m.bookings}
+                      </Typography>
                     </div>
                     <div className="bg-emerald-50 rounded-md py-1.5 border border-emerald-100">
-                      <p className="text-[10px] font-semibold text-emerald-700 uppercase">Used</p>
-                      <p className="text-xs font-bold text-emerald-800">{m.consumed}</p>
+                      <Typography variant="caption" color="success" className="text-[10px] font-semibold uppercase block">
+                        Used
+                      </Typography>
+                      <Typography variant="caption" color="success" className="font-bold block">
+                        {m.consumed}
+                      </Typography>
                     </div>
                     <div className="bg-amber-50 rounded-md py-1.5 border border-amber-100">
-                      <p className="text-[10px] font-semibold text-amber-700 uppercase">Left</p>
-                      <p className="text-xs font-bold text-amber-800">{m.unused}</p>
+                      <Typography variant="caption" color="warning" className="text-[10px] font-semibold uppercase block">
+                        Left
+                      </Typography>
+                      <Typography variant="caption" color="warning" className="font-bold block">
+                        {m.unused}
+                      </Typography>
                     </div>
                   </div>
 
                   <div className="space-y-1 pt-1">
                     <div className="flex justify-between text-xs text-slate-500">
-                      <span>Fulfillment</span>
-                      <span className="font-semibold text-slate-900">{rate}%</span>
+                      <Typography variant="caption" color="muted">Fulfillment</Typography>
+                      <Typography variant="caption" color="primary" className="font-semibold">{rate}%</Typography>
                     </div>
                     <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
                       <div
@@ -172,18 +197,18 @@ export default function AdminDashboardPage() {
                         style={{ height: `${(bar.consumed / maxBar) * 100}%` }}
                       />
                     </div>
-                    <span className="text-[11px] font-medium text-slate-500">{bar.day}</span>
+                    <Typography variant="caption" color="muted" className="text-[11px]">{bar.day}</Typography>
                   </div>
                 ))}
               </div>
               <div className="flex items-center justify-center gap-5 mt-3 text-xs text-slate-600 pt-2 border-t border-slate-100">
                 <div className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 bg-slate-200 rounded-sm inline-block" />
-                  Booked
+                  <Typography variant="caption" color="muted">Booked</Typography>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 bg-blue-600 rounded-sm inline-block" />
-                  Consumed
+                  <Typography variant="caption" color="secondary" className="font-medium">Consumed</Typography>
                 </div>
               </div>
             </CardContent>
@@ -211,8 +236,12 @@ export default function AdminDashboardPage() {
                 <div className="flex items-center gap-3">
                   <div className={`w-2 h-2 rounded-full shrink-0 ${att.status === 'Success' ? 'bg-emerald-600' : 'bg-red-500'}`} />
                   <div>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-900">{att.studentName}</p>
-                    <p className="text-xs text-slate-500">{att.rollNumber} · {att.hostel} · {att.mealType}</p>
+                    <Typography variant="body-small" color="primary" className="font-semibold">
+                      {att.studentName}
+                    </Typography>
+                    <Typography variant="caption" color="muted">
+                      {att.rollNumber} · {att.hostel} · {att.mealType}
+                    </Typography>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -229,5 +258,3 @@ export default function AdminDashboardPage() {
     </AdminShell>
   );
 }
-
-

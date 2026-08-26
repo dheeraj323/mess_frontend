@@ -1,6 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { Inbox } from 'lucide-react';
+import { Typography } from './Typography';
 
 export interface EmptyStateProps {
   icon?: React.ReactNode;
@@ -11,7 +12,7 @@ export interface EmptyStateProps {
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
-  icon = <Inbox className="w-12 h-12 text-[#777587]" />,
+  icon = <Inbox className="w-12 h-12 text-slate-400" />,
   title,
   description,
   action,
@@ -20,18 +21,20 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center p-8 sm:p-12 text-center bg-white border border-[#e2e8f0] rounded-xl shadow-soft my-4',
+        'flex flex-col items-center justify-center p-8 sm:p-12 text-center bg-white border border-slate-200 rounded-xl shadow-xs my-4',
         className
       )}
     >
-      <div className="w-16 h-16 flex items-center justify-center bg-[#eff4ff] text-[#4f46e5] rounded-full mb-4">
+      <div className="w-16 h-16 flex items-center justify-center bg-blue-50 text-blue-600 rounded-full mb-4">
         {icon}
       </div>
-      <h3 className="text-lg font-bold text-[#0b1c30] tracking-tight">{title}</h3>
+      <Typography variant="h3" color="primary">
+        {title}
+      </Typography>
       {description && (
-        <p className="text-xs sm:text-sm text-[#464555] max-w-md mt-1 mb-6 leading-relaxed">
+        <Typography variant="body-small" color="muted" className="max-w-md mt-1 mb-6 leading-relaxed">
           {description}
-        </p>
+        </Typography>
       )}
       {action && <div className="mt-2">{action}</div>}
     </div>

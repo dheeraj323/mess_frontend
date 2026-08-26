@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { Typography } from './Typography';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -30,12 +31,15 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label
+          <Typography
+            as="label"
             htmlFor={inputId}
-            className="block text-xs font-bold text-slate-700 uppercase tracking-wider"
+            variant="label"
+            color="secondary"
+            className="block select-none"
           >
             {label}
-          </label>
+          </Typography>
         )}
         <div className="relative flex items-center">
           {leftIcon && (
@@ -49,10 +53,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             disabled={disabled}
             className={cn(
-              'w-full h-11 px-3.5 text-sm text-slate-900 bg-white border border-slate-200/90 rounded-xl shadow-xs transition-all duration-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 disabled:opacity-50 disabled:bg-slate-50',
+              'w-full h-11 px-3.5 text-sm text-slate-900 bg-white border border-slate-200 rounded-xl shadow-xs transition-all duration-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 disabled:opacity-50 disabled:bg-slate-50',
               leftIcon && 'pl-10',
               rightIcon && 'pr-10',
-              error && 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20',
+              error && 'border-red-500 focus:border-red-500 focus:ring-red-500/20',
               className
             )}
             {...props}
@@ -64,9 +68,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
         {error ? (
-          <p className="text-xs text-rose-600 font-medium">{error}</p>
+          <Typography variant="caption" color="error" className="font-medium block">
+            {error}
+          </Typography>
         ) : helperText ? (
-          <p className="text-xs text-slate-500">{helperText}</p>
+          <Typography variant="caption" color="muted" className="block">
+            {helperText}
+          </Typography>
         ) : null}
       </div>
     );
@@ -74,4 +82,3 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 );
 
 Input.displayName = 'Input';
-
