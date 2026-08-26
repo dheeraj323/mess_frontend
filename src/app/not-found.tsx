@@ -53,7 +53,7 @@ export default function NotFound() {
           {/* Quick Direct Routing Options */}
           <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-xl mx-auto text-left">
             <Link
-              href="/student/dashboard"
+              href="/dashboard/student"
               className="p-4 bg-white border border-slate-200 rounded-lg hover:border-blue-300 hover:shadow-xs transition-all group"
             >
               <div className="flex items-center gap-2 mb-1.5 text-blue-600">
@@ -64,7 +64,7 @@ export default function NotFound() {
             </Link>
 
             <Link
-              href="/staff/scanner"
+              href="/dashboard/staff/scanner"
               className="p-4 bg-white border border-slate-200 rounded-lg hover:border-blue-300 hover:shadow-xs transition-all group"
             >
               <div className="flex items-center gap-2 mb-1.5 text-blue-600">
@@ -75,7 +75,7 @@ export default function NotFound() {
             </Link>
 
             <Link
-              href="/admin/dashboard"
+              href="/dashboard/admin"
               className="p-4 bg-white border border-slate-200 rounded-lg hover:border-blue-300 hover:shadow-xs transition-all group"
             >
               <div className="flex items-center gap-2 mb-1.5 text-blue-600">

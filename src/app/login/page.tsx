@@ -20,6 +20,7 @@ import {
   UserPlus,
   LogIn,
   ShieldCheck,
+  Phone,
 } from 'lucide-react';
 
 // Single Unified Zod Validation Schemas
@@ -36,6 +37,10 @@ export const signUpSchema = z
       .string()
       .min(1, 'Email address is required')
       .email('Please enter a valid email address'),
+    phoneNumber: z
+      .string()
+      .min(1, 'Phone number is required')
+      .min(8, 'Please enter a valid phone number'),
     rollNumber: z.string().min(2, 'Student ID / User ID is required'),
     roomNumber: z.string().min(1, 'Room number is required'),
     password: z.string().min(6, 'Password must be at least 6 characters'),
@@ -72,7 +77,7 @@ interface AuthPageProps {
 function AuthFormContent({ initialMode }: AuthPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const dashboardPath = '/student/dashboard';
+  const dashboardPath = '/dashboard/student';
 
   const navigateToDashboard = () => {
     router.replace(dashboardPath);
@@ -93,6 +98,7 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
   const [signUpForm, setSignUpForm] = useState<SignUpFormData>({
     fullName: '',
     email: '',
+    phoneNumber: '',
     rollNumber: '',
     roomNumber: '',
     password: '',
@@ -287,6 +293,7 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
         unsafeMetadata: {
           rollNumber: signUpForm.rollNumber,
           roomNumber: signUpForm.roomNumber,
+          phoneNumber: signUpForm.phoneNumber,
         },
       });
 
@@ -560,11 +567,10 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
                 setMode('signin');
                 setErrors({});
               }}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                mode === 'signin'
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${mode === 'signin'
                   ? 'bg-white text-slate-900 shadow-xs font-bold'
                   : 'text-slate-500 hover:text-slate-800'
-              }`}
+                }`}
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>Sign In</span>
@@ -575,11 +581,10 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
                 setMode('signup');
                 setErrors({});
               }}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                mode === 'signup'
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${mode === 'signup'
                   ? 'bg-white text-slate-900 shadow-xs font-bold'
                   : 'text-slate-500 hover:text-slate-800'
-              }`}
+                }`}
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>Sign Up</span>
@@ -704,16 +709,28 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
                 leftIcon={<User className="w-4 h-4 text-slate-400" />}
               />
 
-              <Input
-                name="email"
-                label="Email Address"
-                type="email"
-                placeholder="e.g. rahul.sharma@campus.edu"
-                value={signUpForm.email}
-                onChange={handleSignUpChange}
-                error={errors.email}
-                leftIcon={<Mail className="w-4 h-4 text-slate-400" />}
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Input
+                  name="email"
+                  label="Email Address"
+                  type="email"
+                  placeholder="e.g. rahul.sharma@campus.edu"
+                  value={signUpForm.email}
+                  onChange={handleSignUpChange}
+                  error={errors.email}
+                  leftIcon={<Mail className="w-4 h-4 text-slate-400" />}
+                />
+                <Input
+                  name="phoneNumber"
+                  label="Phone Number"
+                  type="tel"
+                  placeholder="e.g. +91 9876543210"
+                  value={signUpForm.phoneNumber}
+                  onChange={handleSignUpChange}
+                  error={errors.phoneNumber}
+                  leftIcon={<Phone className="w-4 h-4 text-slate-400" />}
+                />
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input
@@ -830,10 +847,10 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
           resetStep === 'email'
             ? 'Enter your email address to receive a password reset code.'
             : resetStep === 'code'
-            ? `We sent a verification code to ${resetEmail}. Enter it below.`
-            : resetStep === 'password'
-            ? 'Code verified! Enter your new password below.'
-            : 'Password reset successfully!'
+              ? `We sent a verification code to ${resetEmail}. Enter it below.`
+              : resetStep === 'password'
+                ? 'Code verified! Enter your new password below.'
+                : 'Password reset successfully!'
         }
         footer={
           <>

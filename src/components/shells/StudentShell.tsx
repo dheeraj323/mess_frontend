@@ -25,11 +25,11 @@ export const StudentShell: React.FC<StudentShellProps> = ({
   const pathname = usePathname();
 
   const navItems = [
-    { label: 'Home', href: '/student/dashboard', icon: Home },
-    { label: 'Book Meal', href: '/student/book', icon: UtensilsCrossed },
-    { label: 'QR Pass', href: '/student/qr', icon: QrCode },
-    { label: 'History', href: '/student/history', icon: History },
-    { label: 'Profile', href: '/student/profile', icon: User },
+    { label: 'Home', href: '/dashboard/student', icon: Home },
+    { label: 'Book Meal', href: '/dashboard/student/book', icon: UtensilsCrossed },
+    { label: 'QR Pass', href: '/dashboard/student/qr', icon: QrCode },
+    { label: 'History', href: '/dashboard/student/history', icon: History },
+    { label: 'Profile', href: '/dashboard/student/profile', icon: User },
   ];
 
   return (
@@ -48,7 +48,7 @@ export const StudentShell: React.FC<StudentShellProps> = ({
                 <ArrowLeft className="w-4 h-4" />
               </button>
             ) : (
-              <Link href="/student/dashboard" className="flex items-center gap-2.5">
+              <Link href="/dashboard/student" className="flex items-center gap-2.5">
                 <div className="w-8 h-8 bg-blue-600 text-white rounded-lg flex items-center justify-center shrink-0 shadow-xs">
                   <UtensilsCrossed className="w-4 h-4" />
                 </div>
@@ -75,7 +75,7 @@ export const StudentShell: React.FC<StudentShellProps> = ({
               const Icon = item.icon;
               const isActive =
                 pathname === item.href ||
-                (item.href !== '/student/dashboard' && pathname.startsWith(item.href));
+                (item.href !== '/dashboard/student' && pathname.startsWith(item.href));
               return (
                 <Link
                   key={item.href}
@@ -97,7 +97,7 @@ export const StudentShell: React.FC<StudentShellProps> = ({
           {/* Right: Student Profile Pill */}
           <div className="flex items-center gap-2 shrink-0">
             <Link
-              href="/student/profile"
+              href="/dashboard/student/profile"
               className="flex items-center gap-2 px-2.5 py-1 rounded-lg hover:bg-slate-100 transition-colors"
             >
               <div className="hidden sm:block text-right">
@@ -127,7 +127,7 @@ export const StudentShell: React.FC<StudentShellProps> = ({
             const Icon = item.icon;
             const isActive =
               pathname === item.href ||
-              (item.href !== '/student/dashboard' && pathname.startsWith(item.href));
+              (item.href !== '/dashboard/student' && pathname.startsWith(item.href));
             return (
               <Link
                 key={item.href}

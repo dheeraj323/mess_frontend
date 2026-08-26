@@ -42,15 +42,15 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const navItems = [
-    { label: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
-    { label: 'Bookings', href: '/admin/bookings', icon: CalendarCheck },
-    { label: 'Students', href: '/admin/students', icon: Users },
-    { label: 'Payments', href: '/admin/payments', icon: CreditCard },
-    { label: 'Meals & Pricing', href: '/admin/meals', icon: ChefHat },
-    { label: 'Mess Staff', href: '/admin/staff', icon: UserCheck },
-    { label: 'Token Attempts', href: '/admin/token-attempts', icon: QrCode },
-    { label: 'Reports', href: '/admin/reports', icon: BarChart3 },
-    { label: 'Settings', href: '/admin/settings', icon: SettingsIcon },
+    { label: 'Dashboard', href: '/dashboard/admin', icon: LayoutDashboard },
+    { label: 'Bookings', href: '/dashboard/admin/bookings', icon: CalendarCheck },
+    { label: 'Students', href: '/dashboard/admin/students', icon: Users },
+    { label: 'Payments', href: '/dashboard/admin/payments', icon: CreditCard },
+    { label: 'Meals & Pricing', href: '/dashboard/admin/meals', icon: ChefHat },
+    { label: 'Mess Staff', href: '/dashboard/admin/staff', icon: UserCheck },
+    { label: 'Token Attempts', href: '/dashboard/admin/token-attempts', icon: QrCode },
+    { label: 'Reports', href: '/dashboard/admin/reports', icon: BarChart3 },
+    { label: 'Settings', href: '/dashboard/admin/settings', icon: SettingsIcon },
   ];
 
   const SidebarContent = ({ onLinkClick }: { onLinkClick?: () => void }) => (
@@ -81,7 +81,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
           const Icon = item.icon;
           const isActive =
             pathname === item.href ||
-            (item.href !== '/admin/dashboard' && pathname.startsWith(item.href));
+            (item.href !== '/dashboard/admin' && pathname.startsWith(item.href));
           return (
             <Link
               key={item.href}
@@ -119,7 +119,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
         </div>
         {!sidebarCollapsed && (
           <Link
-            href="/admin/login"
+            href="/login"
             title="Sign Out"
             className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors shrink-0"
           >

@@ -24,7 +24,7 @@ export const StaffShell: React.FC<StaffShellProps> = ({
   const router = useRouter();
 
   const handleLogout = () => {
-    router.push('/staff/login');
+    router.push('/login');
   };
 
   return (
@@ -53,10 +53,10 @@ export const StaffShell: React.FC<StaffShellProps> = ({
           {/* Desktop Nav */}
           <nav className="hidden md:flex items-center gap-1">
             <Link
-              href="/staff/scanner"
+              href="/dashboard/staff/scanner"
               className={cn(
                 'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors',
-                pathname === '/staff/scanner'
+                pathname === '/dashboard/staff/scanner'
                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/60'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               )}
@@ -65,10 +65,10 @@ export const StaffShell: React.FC<StaffShellProps> = ({
               Scanner
             </Link>
             <Link
-              href="/staff/history"
+              href="/dashboard/staff/history"
               className={cn(
                 'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors',
-                pathname === '/staff/history'
+                pathname === '/dashboard/staff/history'
                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/60'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               )}
@@ -110,10 +110,10 @@ export const StaffShell: React.FC<StaffShellProps> = ({
       <nav className="md:hidden fixed bottom-0 z-40 w-full bg-white border-t border-slate-200 shadow-lg">
         <div className="flex items-center justify-around px-2 py-1.5">
           <Link
-            href="/staff/scanner"
+            href="/dashboard/staff/scanner"
             className={cn(
               'flex flex-col items-center py-1 px-3 rounded-lg transition-colors',
-              pathname === '/staff/scanner'
+              pathname === '/dashboard/staff/scanner'
                 ? 'text-emerald-700 font-semibold'
                 : 'text-slate-500 hover:text-slate-900'
             )}
@@ -123,10 +123,10 @@ export const StaffShell: React.FC<StaffShellProps> = ({
           </Link>
 
           <Link
-            href="/staff/history"
+            href="/dashboard/staff/history"
             className={cn(
               'flex flex-col items-center py-1 px-3 rounded-lg transition-colors',
-              pathname === '/staff/history'
+              pathname === '/dashboard/staff/history'
                 ? 'text-emerald-700 font-semibold'
                 : 'text-slate-500 hover:text-slate-900'
             )}
