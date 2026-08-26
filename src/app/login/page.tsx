@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, Suspense } from 'react';
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSignIn, useSignUp } from '@clerk/nextjs';
 import { z } from 'zod';
@@ -52,6 +51,19 @@ export const signUpSchema = z
 
 export type SignInFormData = z.infer<typeof signInSchema>;
 export type SignUpFormData = z.infer<typeof signUpSchema>;
+
+function formatClerkError(error: unknown, fallback: string): string {
+  if (!error || typeof error !== 'object') return fallback;
+
+  const candidate = error as {
+    longMessage?: unknown;
+    message?: unknown;
+    errors?: Array<{ longMessage?: unknown; message?: unknown }>;
+  };
+  const firstError = Array.isArray(candidate.errors) ? candidate.errors[0] : undefined;
+  const message = firstError?.longMessage ?? firstError?.message ?? candidate.longMessage ?? candidate.message;
+  return typeof message === 'string' && message.trim() ? message : fallback;
+}
 
 interface AuthPageProps {
   initialMode?: 'signin' | 'signup';
@@ -134,8 +146,8 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
   };
 
   // Clerk v7 hooks — returns { signIn, errors: clerkErrors, fetchStatus }
-  const { signIn, errors: signInErrors, fetchStatus: signInFetchStatus } = useSignIn();
-  const { signUp, errors: signUpErrors, fetchStatus: signUpFetchStatus } = useSignUp();
+  const { signIn } = useSignIn();
+  const { signUp } = useSignUp();
 
   // ─── Sign In Handler (Clerk v7) ───
   const handleSignInSubmit = async (e: React.FormEvent) => {
@@ -167,7 +179,7 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
       });
 
       if (error) {
-        const msg = error.errors?.[0]?.longMessage || error.errors?.[0]?.message || 'Invalid email or password';
+        const msg = formatClerkError(error, 'Invalid email or password');
         setErrors({ identifier: msg });
         setIsSignInLoading(false);
         return;
@@ -194,7 +206,7 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
       } else if (signIn.status === 'needs_client_trust') {
         // Device Trust — send email code for verification
         const emailCodeFactor = signIn.supportedSecondFactors?.find(
-          (factor: any) => factor.strategy === 'email_code',
+          (factor) => factor.strategy === 'email_code',
         );
         if (emailCodeFactor) {
           await signIn.mfa.sendEmailCode();
@@ -203,8 +215,8 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
       } else {
         setErrors({ identifier: `Authentication status: ${signIn.status}. Please check your credentials.` });
       }
-    } catch (err: any) {
-      const msg = err.errors?.[0]?.longMessage || err.errors?.[0]?.message || 'Invalid email or password';
+    } catch (err: unknown) {
+      const msg = formatClerkError(err, 'Invalid email or password');
       setErrors({ identifier: msg });
     } finally {
       setIsSignInLoading(false);
@@ -222,7 +234,7 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
 
       const { error } = await signIn.mfa.verifyEmailCode({ code: deviceTrustCode });
       if (error) {
-        setDeviceTrustError(error.errors?.[0]?.longMessage || error.errors?.[0]?.message || 'Invalid verification code');
+        setDeviceTrustError(formatClerkError(error, 'Invalid verification code'));
         setIsSignInLoading(false);
         return;
       }
@@ -245,8 +257,8 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
       } else {
         setDeviceTrustError('Verification incomplete. Please try again.');
       }
-    } catch (err: any) {
-      setDeviceTrustError(err.errors?.[0]?.longMessage || err.errors?.[0]?.message || 'Verification failed');
+    } catch (err: unknown) {
+      setDeviceTrustError(formatClerkError(err, 'Verification failed'));
     } finally {
       setIsSignInLoading(false);
     }
@@ -292,23 +304,15 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
       });
 
       if (error) {
-        const msg = error.errors?.[0]?.longMessage || error.errors?.[0]?.message || 'Registration failed';
+        const msg = formatClerkError(error, 'Registration failed');
         setErrors({ email: msg });
         setIsSignUpLoading(false);
         return;
       }
 
-      // If no error, send email verification code
-      await signUp.verifications.sendEmailCode();
-
-      if (
-        signUp.status === 'missing_requirements' &&
-        signUp.unverifiedFields?.includes('email_address') &&
-        signUp.missingFields?.length === 0
-      ) {
-        // Need email verification
-        setVerifyingEmail(true);
-      } else if (signUp.status === 'complete') {
+      // A complete signup is already ready to finalize; requesting verification here
+      // causes Clerk to reject the flow with a misleading error.
+      if (signUp.status === 'complete') {
         await signUp.finalize({
           navigate: ({ session, decorateUrl }) => {
             if (session?.currentTask) {
@@ -324,11 +328,21 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
           },
         });
         setSignUpSuccess(true);
+      } else if (
+        signUp.status === 'missing_requirements' &&
+        signUp.unverifiedFields?.includes('email_address')
+      ) {
+        const { error: verificationError } = await signUp.verifications.sendEmailCode();
+        if (verificationError) {
+          setErrors({ email: formatClerkError(verificationError, 'Could not send verification code') });
+          return;
+        }
+        setVerifyingEmail(true);
       } else {
         setErrors({ email: `Registration status: ${signUp.status}` });
       }
-    } catch (err: any) {
-      const msg = err.errors?.[0]?.longMessage || err.errors?.[0]?.message || 'Registration failed';
+    } catch (err: unknown) {
+      const msg = formatClerkError(err, 'Registration failed');
       setErrors({ email: msg });
     } finally {
       setIsSignUpLoading(false);
@@ -349,7 +363,7 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
       });
 
       if (error) {
-        setVerificationError(error.errors?.[0]?.longMessage || error.errors?.[0]?.message || 'Invalid verification code');
+        setVerificationError(formatClerkError(error, 'Invalid verification code'));
         setIsSignUpLoading(false);
         return;
       }
@@ -374,8 +388,8 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
       } else {
         setVerificationError('Verification incomplete. Please check code.');
       }
-    } catch (err: any) {
-      setVerificationError(err.errors?.[0]?.longMessage || err.errors?.[0]?.message || 'Invalid verification code');
+    } catch (err: unknown) {
+      setVerificationError(formatClerkError(err, 'Invalid verification code'));
     } finally {
       setIsSignUpLoading(false);
     }
@@ -397,7 +411,7 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
           redirectCallbackUrl: '/student/dashboard',
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Google OAuth error:', err);
     }
   };
@@ -418,21 +432,21 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
         identifier: resetEmail,
       });
       if (createError) {
-        setResetError(createError.errors?.[0]?.longMessage || createError.errors?.[0]?.message || 'Could not find account');
+        setResetError(formatClerkError(createError, 'Could not find account'));
         setIsResetLoading(false);
         return;
       }
 
       const { error: sendError } = await signIn.resetPasswordEmailCode.sendCode();
       if (sendError) {
-        setResetError(sendError.errors?.[0]?.longMessage || sendError.errors?.[0]?.message || 'Failed to send reset code');
+        setResetError(formatClerkError(sendError, 'Failed to send reset code'));
         setIsResetLoading(false);
         return;
       }
 
       setResetStep('code');
-    } catch (err: any) {
-      setResetError(err.errors?.[0]?.longMessage || err.errors?.[0]?.message || 'Failed to send reset code');
+    } catch (err: unknown) {
+      setResetError(formatClerkError(err, 'Failed to send reset code'));
     } finally {
       setIsResetLoading(false);
     }
@@ -453,14 +467,14 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
         code: resetCode,
       });
       if (error) {
-        setResetError(error.errors?.[0]?.longMessage || error.errors?.[0]?.message || 'Invalid code');
+        setResetError(formatClerkError(error, 'Invalid code'));
         setIsResetLoading(false);
         return;
       }
 
       setResetStep('password');
-    } catch (err: any) {
-      setResetError(err.errors?.[0]?.longMessage || err.errors?.[0]?.message || 'Invalid code');
+    } catch (err: unknown) {
+      setResetError(formatClerkError(err, 'Invalid code'));
     } finally {
       setIsResetLoading(false);
     }
@@ -482,7 +496,7 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
         signOutOfOtherSessions: true,
       });
       if (error) {
-        setResetError(error.errors?.[0]?.longMessage || error.errors?.[0]?.message || 'Failed to reset password');
+        setResetError(formatClerkError(error, 'Failed to reset password'));
         setIsResetLoading(false);
         return;
       }
@@ -504,8 +518,8 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
           },
         });
       }
-    } catch (err: any) {
-      setResetError(err.errors?.[0]?.longMessage || err.errors?.[0]?.message || 'Failed to reset password');
+    } catch (err: unknown) {
+      setResetError(formatClerkError(err, 'Failed to reset password'));
     } finally {
       setIsResetLoading(false);
     }
@@ -751,7 +765,7 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
 
               <div className="pt-4 border-t border-slate-200 text-center">
                 <p className="text-xs text-slate-500">
-                  Don't have an account yet?{' '}
+                  Don&apos;t have an account yet?{' '}
                   <button
                     type="button"
                     onClick={() => {
