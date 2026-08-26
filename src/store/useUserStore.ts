@@ -3,10 +3,10 @@ import { create } from 'zustand';
 export type UserRole = 'admin' | 'staff' | 'student';
 
 export interface UserProfile {
-  clerkId: string;
+  auth_user_id: string;
   sessionId: string;
   sessionToken: string;
-  fullName: string;
+  name: string;
   email: string;
   rollNumber: string;
   roomNumber: string;
@@ -53,7 +53,9 @@ export const useUserStore = create<UserState>((set) => ({
   syncUserWithBackend: async (payload: UserProfile) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await fetch('/api/sync-user', {
+      const baseUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+      console.log("baseurl is ",baseUrl)
+      const response = await fetch(`${baseUrl}/users/signup`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -70,33 +72,43 @@ export const useUserStore = create<UserState>((set) => ({
       }
 
       const result = await response.json();
-      console.log('[Zustand UserStore] User data & role successfully synced with backend:', result);
+      console.log('[Zustand UserStore] Response from backend:', result);
 
-      const assignedRole: UserRole = result?.role || 'student';
-      const targetDashboardUrl: string = result?.dashboardUrl || (
-        assignedRole === 'admin' ? '/dashboard/admin' :
-          assignedRole === 'staff' ? '/dashboard/staff/scanner' :
-            '/dashboard/student'
-      );
+      const rawRole =
+        result?.role ||
+        result?.data?.role ||
+        result?.user?.role ||
+        result?.data?.user?.role ||
+        result?.user_role ||
+        result?.data?.user_role;
 
-      if (result?.success) {
-        set({
-          user: { ...payload, role: assignedRole },
-          role: assignedRole,
-          dashboardUrl: targetDashboardUrl,
-          isSynced: true,
-          isLoading: false,
-          error: null,
-        });
-        return { success: true, role: assignedRole, dashboardUrl: targetDashboardUrl };
-      } else {
-        set({
-          error: result?.message || 'Sync failed on server',
-          isLoading: false,
-          isSynced: true,
-        });
-        return { success: false, role: assignedRole, dashboardUrl: targetDashboardUrl };
-      }
+      const normalizedRole = typeof rawRole === 'string' ? rawRole.trim().toLowerCase() : '';
+      const assignedRole: UserRole =
+        normalizedRole === 'admin'
+          ? 'admin'
+          : normalizedRole === 'staff'
+          ? 'staff'
+          : 'student';
+
+      const rawDashboardUrl = result?.dashboardUrl || result?.data?.dashboardUrl || result?.dashboard_url;
+      const targetDashboardUrl: string =
+        rawDashboardUrl ||
+        (assignedRole === 'admin'
+          ? '/dashboard/admin'
+          : assignedRole === 'staff'
+          ? '/dashboard/staff/scanner'
+          : '/dashboard/student');
+
+      set({
+        user: { ...payload, role: assignedRole },
+        role: assignedRole,
+        dashboardUrl: targetDashboardUrl,
+        isSynced: true,
+        isLoading: false,
+        error: null,
+      });
+
+      return { success: true, role: assignedRole, dashboardUrl: targetDashboardUrl };
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : 'Unknown sync error';
       console.error('[Zustand UserStore] Sync exception:', errorMsg);
