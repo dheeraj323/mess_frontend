@@ -369,21 +369,30 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
   // ─── Google OAuth Handler (Clerk v7) ───
   const handleGoogleAuth = async () => {
     try {
+      const callbackUrl = `${window.location.origin}/sso-callback`;
+      const dashboardUrl = `${window.location.origin}/student/dashboard`;
+
       if (mode === 'signin' && signIn) {
-        await signIn.sso({
+        const { error } = await signIn.sso({
           strategy: 'oauth_google',
-          redirectUrl: `${window.location.origin}/sso-callback`,
-          redirectCallbackUrl: `${window.location.origin}/student/dashboard`,
+          redirectUrl: callbackUrl,
+          redirectCallbackUrl: dashboardUrl,
         });
-      } else if (signUp) {
-        await signUp.sso({
+        if (error) {
+          setErrors({ identifier: formatClerkError(error, 'Google sign in could not start') });
+        }
+      } else if (mode === 'signup' && signUp) {
+        const { error } = await signUp.sso({
           strategy: 'oauth_google',
-          redirectUrl: `${window.location.origin}/sso-callback`,
-          redirectCallbackUrl: `${window.location.origin}/student/dashboard`,
+          redirectUrl: callbackUrl,
+          redirectCallbackUrl: dashboardUrl,
         });
+        if (error) {
+          setErrors({ email: formatClerkError(error, 'Google sign up could not start') });
+        }
       }
     } catch (err: unknown) {
-      console.error('Google OAuth error:', err);
+      setErrors({ identifier: formatClerkError(err, 'Google authentication could not start') });
     }
   };
 
