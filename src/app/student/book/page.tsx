@@ -235,7 +235,7 @@ function MealBookingContent() {
           <div className="flex items-start gap-2.5">
             <MapPin className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
             <div>
-              <span className="text-xs font-bold text-slate-900 block">Main Mess Hall — Station A</span>
+              <span className="text-xs font-bold text-slate-900 block">Main Mess Hall</span>
               <span className="text-[11px] text-slate-500">Hostel Dining Block 2, Ground Floor</span>
             </div>
           </div>
@@ -317,7 +317,7 @@ function MealBookingContent() {
               <span className="font-bold text-white text-sm">
                 {selectedMeal.type} · {selectedMeal.startTime}
               </span>
-              <span className="font-mono text-slate-400 text-[11px]">Station A</span>
+              <span className="font-mono text-slate-400 text-[11px]">Main Mess</span>
             </div>
             <div className="text-slate-400">
               {selectedDateObj.formattedDate} · Main Mess Hall

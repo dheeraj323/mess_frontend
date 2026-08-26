@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { Show, UserButton } from '@clerk/nextjs';
 import {
   ArrowRight,
   QrCode,
@@ -48,17 +49,22 @@ export default function Home() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-3">
-            <Link href="/student/login">
-              <Button variant="outline" size="sm">
-                Sign In
-              </Button>
-            </Link>
-            <Link href="/student/dashboard">
-              <Button variant="primary" size="sm" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
-                Open Student App
-              </Button>
-            </Link>
+          <div className="flex items-center gap-2.5">
+            <Show when="signed-out">
+              <Link href="/login">
+                <Button variant="outline" size="sm">
+                  Sign In
+                </Button>
+              </Link>
+              <Link href="/login?mode=signup">
+                <Button variant="primary" size="sm" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
+                  Sign Up
+                </Button>
+              </Link>
+            </Show>
+            <Show when="signed-in">
+              <UserButton />
+            </Show>
           </div>
         </Container>
       </header>
