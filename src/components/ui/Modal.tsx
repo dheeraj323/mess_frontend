@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
-import { Typography } from './Typography';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -52,35 +51,35 @@ export const Modal: React.FC<ModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm transition-opacity duration-200"
+        className="fixed inset-0 bg-slate-950/60 backdrop-blur-md transition-opacity duration-200"
         onClick={onClose}
       />
 
       {/* Dialog container */}
       <div
         className={cn(
-          'relative w-full bg-white rounded-2xl shadow-floating border border-slate-200 z-10 overflow-hidden transform transition-all duration-200 animate-in fade-in zoom-in-95',
+          'relative w-full bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 z-10 overflow-hidden transform transition-all duration-200 animate-in fade-in zoom-in-95',
           maxWidthStyles[maxWidth],
           className
         )}
       >
         {/* Header */}
-        <div className="flex items-start justify-between p-5 border-b border-slate-200">
+        <div className="flex items-start justify-between p-6 border-b border-slate-100 dark:border-slate-800/80">
           <div>
             {title && (
               typeof title === 'string' ? (
-                <Typography variant="h3" color="primary" className="tracking-tight">
+                <h3 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                   {title}
-                </Typography>
+                </h3>
               ) : (
                 title
               )
             )}
             {subtitle && (
               typeof subtitle === 'string' ? (
-                <Typography variant="caption" color="muted" className="mt-1 block">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   {subtitle}
-                </Typography>
+                </p>
               ) : (
                 subtitle
               )
@@ -88,7 +87,7 @@ export const Modal: React.FC<ModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+            className="p-2 text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -96,11 +95,11 @@ export const Modal: React.FC<ModalProps> = ({
         </div>
 
         {/* Content */}
-        <div className="p-5 max-h-[75vh] overflow-y-auto">{children}</div>
+        <div className="p-6 max-h-[75vh] overflow-y-auto">{children}</div>
 
         {/* Footer */}
         {footer && (
-          <div className="flex items-center justify-end gap-3 p-4 bg-slate-50 border-t border-slate-200">
+          <div className="flex items-center justify-end gap-3 p-5 bg-slate-50/80 dark:bg-slate-950/40 border-t border-slate-100 dark:border-slate-800/80">
             {footer}
           </div>
         )}
@@ -108,3 +107,4 @@ export const Modal: React.FC<ModalProps> = ({
     </div>
   );
 };
+

@@ -18,6 +18,10 @@ import {
   ArrowRight,
   Calendar,
   RefreshCw,
+  Activity,
+  TrendingUp,
+  Clock3,
+  ChevronRight,
 } from 'lucide-react';
 
 export default function AdminDashboardPage() {
@@ -45,213 +49,232 @@ export default function AdminDashboardPage() {
       title="Admin Operations"
       subtitle="Campus dining metrics & gate verification logs — 25 Aug 2026"
     >
-      <div className="page-sections">
-        {/* Date Filter & Control Bar */}
-        <div className="toolbar">
-          <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-blue-600" />
-            <Typography variant="body-small" color="secondary" className="font-medium">
-              Active Mess Operations for
-            </Typography>
-            <Badge variant="primary" size="sm">Visvesvaraya Mess</Badge>
+      <div className="space-y-6">
+        {/* Operations toolbar */}
+        <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100">
+              <Calendar className="h-4.5 w-4.5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Typography variant="body-small" color="primary" className="font-semibold">
+                  Mess operations
+                </Typography>
+                <Badge variant="primary" size="sm">Visvesvaraya Mess</Badge>
+              </div>
+              <Typography variant="caption" color="muted">
+                Daily operational snapshot
+              </Typography>
+            </div>
           </div>
-          <div className="flex items-center gap-2.5">
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Select
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
               options={[
-                { value: '2026-08-25', label: 'Today (25 Aug)' },
-                { value: '2026-08-24', label: 'Yesterday (24 Aug)' },
-                { value: '2026-08-23', label: 'Sunday (23 Aug)' },
+                { value: '2026-08-25', label: 'Today · 25 Aug' },
+                { value: '2026-08-24', label: 'Yesterday · 24 Aug' },
+                { value: '2026-08-23', label: 'Sunday · 23 Aug' },
               ]}
             />
-            <Button variant="outline" size="sm" leftIcon={<RefreshCw className="w-3.5 h-3.5" />}>
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+              className="bg-white"
+            >
               Refresh
             </Button>
           </div>
         </div>
 
-        {/* KPI Metrics Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard
-            title="Total Bookings"
-            value="1,240"
-            change={{ value: '+8.4%', type: 'increase' }}
-            subtitle="vs yesterday"
-            icon={<Utensils className="w-4 h-4" />}
-          />
-          <KpiCard
-            title="Meals Consumed"
-            value="1,180"
-            change={{ value: '+95.1%', type: 'increase' }}
-            subtitle="fulfillment rate"
-            icon={<CheckCircle2 className="w-4 h-4" />}
-          />
-          <KpiCard
-            title="Unused Passes"
-            value="60"
-            change={{ value: '-2.1%', type: 'decrease' }}
-            subtitle="4.9% unclaimed"
-            icon={<AlertTriangle className="w-4 h-4" />}
-          />
-          <KpiCard
-            title="Revenue Collected"
-            value="₹78,500"
-            change={{ value: '+12.1%', type: 'increase' }}
-            subtitle="direct digital"
-            icon={<DollarSign className="w-4 h-4" />}
-          />
-        </div>
-
-        {/* Session Breakdown + Weekly Demand Chart */}
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-          {/* Session Breakdown (3 Cols) */}
-          <div className="lg:col-span-3 space-y-3">
-            <div className="flex items-center justify-between">
-              <Typography variant="h5" color="primary">
-                Today's Meal Sessions
+        {/* KPI overview */}
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <Typography variant="h5" color="primary" className="font-bold">
+                Today at a glance
               </Typography>
               <Typography variant="caption" color="muted">
-                3 Sessions Total
+                Key performance indicators for the selected operating day
               </Typography>
             </div>
+            <div className="hidden items-center gap-1.5 text-xs font-medium text-emerald-600 sm:flex">
+              <Activity className="h-3.5 w-3.5" />
+              Live operations
+            </div>
+          </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {mealBreakdown.map((m) => {
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <KpiCard title="Total Bookings" value="1,240" change={{ value: '+8.4%', type: 'increase' }} subtitle="vs yesterday" icon={<Utensils className="w-4 h-4" />} />
+            <KpiCard title="Meals Consumed" value="1,180" change={{ value: '+95.1%', type: 'increase' }} subtitle="fulfillment rate" icon={<CheckCircle2 className="w-4 h-4" />} />
+            <KpiCard title="Unused Passes" value="60" change={{ value: '-2.1%', type: 'decrease' }} subtitle="4.9% unclaimed" icon={<AlertTriangle className="w-4 h-4" />} />
+            <KpiCard title="Revenue Collected" value="₹78,500" change={{ value: '+12.1%', type: 'increase' }} subtitle="direct digital" icon={<DollarSign className="w-4 h-4" />} />
+          </div>
+        </section>
+
+        {/* Analytics */}
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+          <section className="xl:col-span-8">
+            <div className="mb-3 flex items-end justify-between">
+              <div>
+                <Typography variant="h5" color="primary" className="font-bold">Meal sessions</Typography>
+                <Typography variant="caption" color="muted">
+                  Booking, consumption and revenue by session
+                </Typography>
+              </div>
+              <Badge variant="secondary" size="sm">3 sessions</Badge>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {mealBreakdown.map((m, index) => {
                 const rate = Math.round((m.consumed / m.bookings) * 100);
+                const sessionTone =
+                  index === 0
+                    ? 'bg-amber-50 text-amber-700 ring-amber-100'
+                    : index === 1
+                      ? 'bg-emerald-50 text-emerald-700 ring-emerald-100'
+                      : 'bg-indigo-50 text-indigo-700 ring-indigo-100';
+
                 return (
-                  <Card key={m.type}>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Typography variant="h6" color="primary" className="leading-none">
-                          {m.type}
-                        </Typography>
-                        <Typography variant="caption" color="muted" className="mt-1 block">
-                          {m.timing}
-                        </Typography>
+                  <Card
+                    key={m.type}
+                    className="group overflow-hidden border-slate-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className={`flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold ring-1 ${sessionTone}`}>
+                          {m.type.charAt(0)}
+                        </div>
+                        <div>
+                          <Typography variant="h6" color="primary" className="font-bold">{m.type}</Typography>
+                          <Typography variant="caption" color="muted">{m.timing}</Typography>
+                        </div>
                       </div>
-                      <Typography variant="caption" color="primary" className="font-bold">
-                        ₹{m.revenue.toLocaleString()}
-                      </Typography>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-1 text-center mt-3">
-                      <div className="bg-slate-50 rounded-lg py-1.5 border border-slate-100">
-                        <Typography variant="caption" color="subtle" className="text-[10px] font-semibold uppercase block">
-                          Booked
-                        </Typography>
-                        <Typography variant="caption" color="primary" className="font-bold block">
-                          {m.bookings}
-                        </Typography>
-                      </div>
-                      <div className="bg-emerald-50 rounded-lg py-1.5 border border-emerald-100">
-                        <Typography variant="caption" color="success" className="text-[10px] font-semibold uppercase block">
-                          Used
-                        </Typography>
-                        <Typography variant="caption" color="success" className="font-bold block">
-                          {m.consumed}
-                        </Typography>
-                      </div>
-                      <div className="bg-amber-50 rounded-lg py-1.5 border border-amber-100">
-                        <Typography variant="caption" color="warning" className="text-[10px] font-semibold uppercase block">
-                          Left
-                        </Typography>
-                        <Typography variant="caption" color="warning" className="font-bold block">
-                          {m.unused}
+                      <div className="text-right">
+                        <Typography variant="caption" color="muted">Revenue</Typography>
+                        <Typography variant="body-small" color="primary" className="font-bold">
+                          ₹{m.revenue.toLocaleString()}
                         </Typography>
                       </div>
                     </div>
 
-                    <div className="space-y-1 pt-3">
-                      <div className="flex justify-between">
+                    <div className="mt-5 grid grid-cols-3 gap-2">
+                      <div className="rounded-xl border border-slate-100 bg-slate-50 px-2 py-2.5 text-center">
+                        <Typography variant="caption" color="muted" className="text-[10px] uppercase tracking-wide">Booked</Typography>
+                        <div className="mt-0.5 text-sm font-bold text-slate-900">{m.bookings}</div>
+                      </div>
+                      <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 px-2 py-2.5 text-center">
+                        <Typography variant="caption" color="success" className="text-[10px] uppercase tracking-wide">Used</Typography>
+                        <div className="mt-0.5 text-sm font-bold text-emerald-700">{m.consumed}</div>
+                      </div>
+                      <div className="rounded-xl border border-amber-100 bg-amber-50/70 px-2 py-2.5 text-center">
+                        <Typography variant="caption" color="warning" className="text-[10px] uppercase tracking-wide">Left</Typography>
+                        <div className="mt-0.5 text-sm font-bold text-amber-700">{m.unused}</div>
+                      </div>
+                    </div>
+
+                    <div className="mt-5">
+                      <div className="mb-1.5 flex items-center justify-between">
                         <Typography variant="caption" color="muted">Fulfillment</Typography>
-                        <Typography variant="caption" color="primary" className="font-semibold">{rate}%</Typography>
+                        <span className="text-xs font-bold text-slate-700">{rate}%</span>
                       </div>
-                      <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-blue-600 rounded-full"
-                          style={{ width: `${rate}%` }}
-                        />
+                      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${rate}%` }} />
                       </div>
                     </div>
                   </Card>
                 );
               })}
             </div>
-          </div>
+          </section>
 
-          {/* Weekly Demand Chart (2 Cols) */}
-          <div className="lg:col-span-2">
-            <Card className="h-full flex flex-col justify-between">
-              <CardHeader title="Weekly Demand Trend" subtitle="Booked vs Consumed" />
-              <CardContent className="pt-2">
-                <div className="flex items-end gap-2 h-36 mt-2">
+          <section className="xl:col-span-4">
+            <Card className="h-full border-slate-200 bg-white shadow-sm">
+              <CardHeader
+                title="Weekly demand"
+                subtitle="Booked vs consumed"
+                action={
+                  <div className="flex items-center gap-1 text-xs font-medium text-emerald-600">
+                    <TrendingUp className="h-3.5 w-3.5" />
+                    +8.4%
+                  </div>
+                }
+              />
+              <CardContent className="pt-1">
+                <div className="mb-4 flex items-end justify-between">
+                  <div>
+                    <div className="text-2xl font-bold tracking-tight text-slate-900">1,240</div>
+                    <Typography variant="caption" color="muted">Sunday bookings</Typography>
+                  </div>
+                  <div className="flex items-center gap-3 text-[11px] text-slate-500">
+                    <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-slate-200" />Booked</span>
+                    <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-blue-600" />Used</span>
+                  </div>
+                </div>
+
+                <div className="flex h-40 items-end gap-2 border-b border-slate-100 pb-1">
                   {chartBars.map((bar) => (
-                    <div key={bar.day} className="flex-1 flex flex-col items-center gap-1">
-                      <div className="relative w-full flex flex-col items-center justify-end" style={{ height: '120px' }}>
-                        <div
-                          className="w-full bg-slate-200 rounded-sm absolute bottom-0"
-                          style={{ height: `${(bar.bookings / maxBar) * 100}%` }}
-                        />
-                        <div
-                          className="w-3/4 bg-blue-600 rounded-sm absolute bottom-0 z-10"
-                          style={{ height: `${(bar.consumed / maxBar) * 100}%` }}
-                        />
+                    <div key={bar.day} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
+                      <div className="relative h-[126px] w-full">
+                        <div className="absolute bottom-0 left-1/2 w-full -translate-x-1/2 rounded-t-md bg-slate-100" style={{ height: `${(bar.bookings / maxBar) * 100}%` }} />
+                        <div className="absolute bottom-0 left-1/2 z-10 w-[68%] -translate-x-1/2 rounded-t-md bg-blue-600" style={{ height: `${(bar.consumed / maxBar) * 100}%` }} />
                       </div>
-                      <Typography variant="caption" color="muted" className="text-[11px]">{bar.day}</Typography>
+                      <Typography variant="caption" color="muted" className="text-[10px]">{bar.day}</Typography>
                     </div>
                   ))}
                 </div>
-                <div className="flex items-center justify-center gap-5 mt-3 pt-2 border-t border-slate-100">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 bg-slate-200 rounded-sm inline-block" />
-                    <Typography variant="caption" color="muted">Booked</Typography>
+
+                <div className="mt-4 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5">
+                  <div className="flex items-center gap-2">
+                    <Clock3 className="h-3.5 w-3.5 text-slate-400" />
+                    <Typography variant="caption" color="muted">Peak demand</Typography>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 bg-blue-600 rounded-sm inline-block" />
-                    <Typography variant="caption" color="secondary" className="font-medium">Consumed</Typography>
-                  </div>
+                  <Typography variant="caption" color="primary" className="font-semibold">Sunday</Typography>
                 </div>
               </CardContent>
             </Card>
-          </div>
+          </section>
         </div>
 
-        {/* Live Scanner Activity Feed */}
-        <Card>
+        {/* Activity feed */}
+        <Card className="overflow-hidden border-slate-200 bg-white shadow-sm">
           <CardHeader
-            title="Live Gate Turnstile Feed"
-            subtitle="Real-time student pass verifications at Station A"
+            title="Live gate activity"
+            subtitle="Recent student pass verifications at Station A"
             action={
               <Link href="/dashboard/admin/token-attempts">
                 <Button variant="ghost" size="sm" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
-                  View All Activity
+                  View all
                 </Button>
               </Link>
             }
           />
-          <CardContent>
+          <CardContent className="p-0">
             <div className="divide-y divide-slate-100">
               {mockTokenAttempts.slice(0, 6).map((att) => (
-                <div key={att.id} className="py-3 flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <span className={`status-dot ${att.status === 'Success' ? 'status-dot--success' : 'status-dot--error'}`} />
-                    <div>
-                      <Typography variant="body-small" color="primary" className="font-semibold">
-                        {att.studentName}
-                      </Typography>
-                      <Typography variant="caption" color="muted">
-                        {att.rollNumber} · {att.hostel} · {att.mealType}
-                      </Typography>
+                <div key={att.id} className="group flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-slate-50/80">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${att.status === 'Success' ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
+                      <span className={`h-2 w-2 rounded-full ${att.status === 'Success' ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                    </span>
+                    <div className="min-w-0">
+                      <Typography variant="body-small" color="primary" className="truncate font-semibold">{att.studentName}</Typography>
+                      <Typography variant="caption" color="muted" className="truncate">{att.rollNumber} · {att.hostel} · {att.mealType}</Typography>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <Typography variant="caption" color="subtle" className="font-mono hidden sm:inline">
-                      {att.scannedAt}
-                    </Typography>
+
+                  <div className="flex shrink-0 items-center gap-3">
+                    <div className="hidden items-center gap-1.5 text-xs text-slate-400 md:flex">
+                      <Clock3 className="h-3 w-3" />
+                      <span className="font-mono">{att.scannedAt}</span>
+                    </div>
                     <Badge variant={att.status === 'Success' ? 'secondary' : 'error'} size="sm">
                       {att.status === 'Success' ? 'Allowed' : 'Denied'}
                     </Badge>
+                    <ChevronRight className="hidden h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 sm:block" />
                   </div>
                 </div>
               ))}

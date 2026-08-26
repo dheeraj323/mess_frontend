@@ -5,6 +5,8 @@ import { AdminShell } from '@/components/shells/AdminShell';
 import { Typography } from '@/components/ui/Typography';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/Card';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 import {
@@ -586,21 +588,20 @@ export default function AdminMealSettingsPage() {
 
   return (
     <AdminShell
-      title="Meal Settings Management"
-      subtitle="Configure meal types, pass pricing, included menu items, and booking windows"
+      title="Meal Settings"
+      subtitle="Manage meal pricing, menu items, and booking schedules"
       action={
         <Button
           variant="primary"
           size="md"
-          leftIcon={<Plus className="w-4.5 h-4.5" />}
+          leftIcon={<Plus className="w-4 h-4" />}
           onClick={handleOpenCreateModal}
-          className="bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 text-white hover:opacity-95 hover:shadow-[0_0_25px_rgba(6,182,212,0.4)] border border-cyan-400/30 rounded-xl transition-all duration-200 active:scale-[0.98]"
+          className="rounded-lg"
         >
-          Add Meal Setting
+          Add meal setting
         </Button>
       }
     >
-      {/* Toast Feedback */}
       {toast && (
         <Toast
           type={toast.type}
@@ -610,157 +611,98 @@ export default function AdminMealSettingsPage() {
         />
       )}
 
-      {/* Hero Operational Metric Header */}
-      <div className="relative mb-8 overflow-hidden rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 shadow-2xl text-white">
-        {/* Glow ambient background elements */}
-        <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-12 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-semibold tracking-wide uppercase">
-              <Zap className="w-3.5 h-3.5 text-cyan-400" />
-              Realtime Mess Operational Control
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-100 font-sans">
-              Campus Dining & Meal Rules Matrix
-            </h1>
-            <p className="text-sm text-slate-400 leading-relaxed">
-              Define pricing thresholds, menu compositions, and exact automated cutoff windows for student meal pass bookings.
-            </p>
-          </div>
-
-          {/* Quick Metrics & Controls */}
-          <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-            <div className="px-4 py-3 bg-slate-800/80 backdrop-blur-md rounded-2xl border border-slate-700/60 min-w-[130px]">
-              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
-                Total Settings
-              </span>
-              <span className="text-xl font-bold text-slate-100">
-                {isLoading ? '...' : mealSettings.length}
-              </span>
-            </div>
-
-            <div className="px-4 py-3 bg-slate-800/80 backdrop-blur-md rounded-2xl border border-slate-700/60 min-w-[140px]">
-              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
-                API Endpoint
-              </span>
-              <span className="text-xs font-mono text-cyan-400 flex items-center gap-1 mt-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                GET/POST/PATCH
-              </span>
-            </div>
-
-            <Button
-              variant="outline"
-              size="md"
-              leftIcon={<RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />}
-              onClick={() => fetchMealSettings(true)}
-              disabled={isRefreshing || isLoading}
-              className="border-slate-700 text-slate-200 hover:bg-slate-800 rounded-xl"
-            >
-              Sync API
-            </Button>
-          </div>
+      {/* Compact page toolbar */}
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <Typography variant="h2" color="primary" className="text-xl font-semibold tracking-tight">
+            Configured meals
+          </Typography>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            {isLoading ? 'Loading meal settings…' : `${mealSettings.length} meal ${mealSettings.length === 1 ? 'setting' : 'settings'} configured`}
+          </p>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          leftIcon={<RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />}
+          onClick={() => fetchMealSettings(true)}
+          disabled={isRefreshing || isLoading}
+          className="w-fit rounded-lg"
+        >
+          Refresh
+        </Button>
       </div>
 
-      {/* API Unreachable Error Banner (No hardcoded fallback items) */}
       {apiError && !isLoading && (
-        <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-2xl flex items-start justify-between gap-3 text-red-600 dark:text-red-400">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
-            <div>
-              <h4 className="text-sm font-bold">Backend Communication Notice</h4>
-              <p className="text-xs mt-0.5 opacity-90">{apiError}</p>
+        <div className="mb-6 flex items-start justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 dark:border-red-900/50 dark:bg-red-950/20">
+          <div className="flex min-w-0 items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-red-700 dark:text-red-300">Couldn’t load meal settings</p>
+              <p className="mt-0.5 break-words text-xs text-red-600/80 dark:text-red-400/80">{apiError}</p>
             </div>
           </div>
           <Button
             variant="outline"
             size="sm"
             onClick={() => fetchMealSettings()}
-            className="border-red-500/40 text-red-500 hover:bg-red-500/10 shrink-0"
+            className="shrink-0 rounded-lg border-red-200 text-red-600 hover:bg-red-100 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
           >
-            Retry Connection
+            Retry
           </Button>
         </div>
       )}
 
-      {/* SKELETON LOADING STATE (When fetching backend API) */}
       {isLoading ? (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="h-4 w-48 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
-            <div className="h-4 w-24 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {[1, 2, 3, 4].map((n) => (
-              <div
-                key={n}
-                className="bg-white/60 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 space-y-4 animate-pulse shadow-sm"
-              >
-                <div className="flex items-center justify-between">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          {[1, 2, 3, 4].map((n) => (
+            <div
+              key={n}
+              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+            >
+              <div className="animate-pulse space-y-5">
+                <div className="flex items-start justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 bg-slate-200 dark:bg-slate-800 rounded-2xl" />
+                    <div className="h-10 w-10 rounded-lg bg-slate-200 dark:bg-slate-800" />
                     <div className="space-y-2">
-                      <div className="w-28 h-5 bg-slate-200 dark:bg-slate-800 rounded-md" />
-                      <div className="w-16 h-3 bg-slate-200 dark:bg-slate-800 rounded-md" />
+                      <div className="h-4 w-24 rounded bg-slate-200 dark:bg-slate-800" />
+                      <div className="h-3 w-16 rounded bg-slate-200 dark:bg-slate-800" />
                     </div>
                   </div>
-                  <div className="w-20 h-7 bg-slate-200 dark:bg-slate-800 rounded-lg" />
+                  <div className="h-6 w-20 rounded bg-slate-200 dark:bg-slate-800" />
                 </div>
-                <div className="space-y-2 pt-2">
-                  <div className="w-24 h-3 bg-slate-200 dark:bg-slate-800 rounded-md" />
-                  <div className="flex gap-2">
-                    <div className="w-20 h-6 bg-slate-200 dark:bg-slate-800 rounded-full" />
-                    <div className="w-24 h-6 bg-slate-200 dark:bg-slate-800 rounded-full" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3 pt-2">
-                  <div className="h-16 bg-slate-100 dark:bg-slate-800/50 rounded-xl" />
-                  <div className="h-16 bg-slate-100 dark:bg-slate-800/50 rounded-xl" />
+                <div className="h-16 rounded-lg bg-slate-100 dark:bg-slate-800/60" />
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="h-14 rounded-lg bg-slate-100 dark:bg-slate-800/60" />
+                  <div className="h-14 rounded-lg bg-slate-100 dark:bg-slate-800/60" />
                 </div>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
       ) : mealSettings.length === 0 ? (
-        /* EMPTY STATE (Clean state when backend has 0 entries) */
-        <div className="text-center py-20 px-6 bg-white/70 dark:bg-slate-900/60 backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-md">
-          <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-500 mx-auto mb-4 shadow-inner">
-            <Utensils className="w-8 h-8" />
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-slate-700 dark:bg-slate-900/50">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+            <Utensils className="h-5 w-5" />
           </div>
-          <Typography variant="h2" color="primary" className="font-extrabold tracking-tight">
-            No Meal Settings Found
+          <Typography variant="h2" color="primary" className="mt-4 text-lg font-semibold">
+            No meal settings yet
           </Typography>
-          <Typography variant="body" color="muted" className="mt-2 max-w-md mx-auto leading-relaxed">
-            There are no meal configurations registered in the database. Add your first meal setting to start accepting bookings.
-          </Typography>
-
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <Button
-              variant="primary"
-              size="lg"
-              leftIcon={<Plus className="w-5 h-5" />}
-              onClick={handleOpenCreateModal}
-              className="bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:shadow-[0_0_25px_rgba(6,182,212,0.4)] rounded-xl"
-            >
-              Add New Meal Setting
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              leftIcon={<RefreshCw className="w-4 h-4" />}
-              onClick={() => fetchMealSettings()}
-              className="rounded-xl"
-            >
-              Refresh API
-            </Button>
-          </div>
+          <p className="mx-auto mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">
+            Add your first meal setting to configure its price, included items, and booking window.
+          </p>
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Plus className="h-4 w-4" />}
+            onClick={handleOpenCreateModal}
+            className="mt-6 rounded-lg"
+          >
+            Add meal setting
+          </Button>
         </div>
       ) : (
-        /* MEAL SETTINGS CARDS GRID */
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {mealSettings.map((meal, index) => {
             const id = meal?.meal_id ?? meal?.mealId ?? meal?.id ?? index;
             const mealType = (meal?.mealType || meal?.meal_type || 'breakfast') as MealType;
@@ -771,418 +713,335 @@ export default function AdminMealSettingsPage() {
             const bookingEnd = meal?.bookingEndAt || meal?.booking_end_at;
             const mealStart = meal?.mealStartAt || meal?.meal_start_at;
             const mealEnd = meal?.mealEndAt || meal?.meal_end_at;
-
             const formattedPrice =
               typeof meal?.price === 'number'
                 ? meal.price.toFixed(2)
                 : parseFloat(String(meal?.price || 0)).toFixed(2);
 
             return (
-              <div
+              <Card
                 key={id}
-                className={`group relative bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.3)] transition-all duration-300 ${theme.borderGlow} flex flex-col justify-between overflow-hidden`}
+                className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
               >
-                {/* Decorative Top Accent Bar */}
-                <div
-                  className={`absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r ${theme.topBarGradient}`}
-                />
+                <div className="h-1 w-full bg-slate-200 dark:bg-slate-800">
+                  <div className="h-full w-1/3 bg-slate-500 dark:bg-slate-400" />
+                </div>
 
-                <div>
-                  {/* Card Header: Type Badge & Price */}
-                  <div className="flex items-start justify-between gap-4 mb-6">
-                    <div className="flex items-center gap-3.5">
-                      <div
-                        className={`w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold border shadow-xs ${theme.iconBg}`}
-                      >
-                        <Utensils className="w-6 h-6" />
+                <CardContent className="p-5">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        <Utensils className="h-4.5 w-4.5" />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight capitalize">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-base font-semibold capitalize text-slate-900 dark:text-slate-100">
                             {theme.label}
                           </h3>
-                          <span
-                            className={`px-3 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border ${theme.badgeStyle}`}
-                          >
+                          <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
                             {mealType}
                           </span>
                         </div>
-                        <span className="text-xs font-mono text-slate-400 mt-0.5 block">
-                          ID: #{id}
-                        </span>
+                        <p className="mt-0.5 text-xs text-slate-400">Setting #{id}</p>
                       </div>
                     </div>
-
-                    {/* Price Tag with Glow */}
-                    <div className="text-right">
-                      <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight font-mono">
-                        <span className="text-cyan-500 text-lg mr-0.5">₹</span>
-                        {formattedPrice}
+                    <div className="shrink-0 text-right">
+                      <div className="text-lg font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+                        ₹{formattedPrice}
                       </div>
-                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
-                        per booking pass
-                      </span>
+                      <div className="text-[10px] uppercase tracking-wide text-slate-400">per pass</div>
                     </div>
                   </div>
 
-                  {/* Included Menu Items */}
-                  <div className="mb-6 space-y-2.5">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                      Included Menu Items ({items.length})
-                    </span>
-                    <div className="flex flex-wrap gap-2">
+                  <div className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Menu items</span>
+                      <span className="text-xs text-slate-400">{items.length}</span>
+                    </div>
+                    <div className="flex min-h-8 flex-wrap gap-1.5">
                       {items.length > 0 ? (
                         items.map((item, idx) => (
                           <span
                             key={idx}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-semibold shadow-2xs"
+                            className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                           >
-                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
                             {item}
                           </span>
                         ))
                       ) : (
-                        <span className="text-xs text-slate-400 italic">No menu items configured</span>
+                        <span className="text-xs italic text-slate-400">No menu items configured</span>
                       )}
                     </div>
                   </div>
 
-                  {/* Time Windows Container */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 p-4 bg-slate-50/90 dark:bg-slate-950/60 rounded-2xl border border-slate-200/80 dark:border-slate-800 mb-6">
-                    {/* Booking Window */}
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
-                        <Calendar className="w-3.5 h-3.5" />
-                        Booking Window
+                  <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/30">
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        <Calendar className="h-3.5 w-3.5" />
+                        Booking window
                       </div>
-                      <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                        {formatDisplayDateTime(meal.booking_start_at)}
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                        <ArrowRight className="w-3 h-3" />
-                        {formatDisplayDateTime(meal.booking_end_at)}
+                      <div className="mt-2 space-y-1 text-xs text-slate-700 dark:text-slate-300">
+                        <div>{formatDisplayDateTime(bookingStart)}</div>
+                        <div className="flex items-center gap-1 text-slate-400">
+                          <ArrowRight className="h-3 w-3" />
+                          {formatDisplayDateTime(bookingEnd)}
+                        </div>
                       </div>
                     </div>
 
-                    {/* Meal Serving Window */}
-                    <div className="space-y-1 border-t sm:border-t-0 sm:border-l border-slate-200 dark:border-slate-800 pt-2.5 sm:pt-0 sm:pl-3.5">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-                        <Clock className="w-3.5 h-3.5" />
-                        Serving Window
+                    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/30">
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        <Clock className="h-3.5 w-3.5" />
+                        Serving window
                       </div>
-                      <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                        {formatDisplayDateTime(meal.meal_start_at)}
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                        <ArrowRight className="w-3 h-3" />
-                        {formatDisplayDateTime(meal.meal_end_at)}
+                      <div className="mt-2 space-y-1 text-xs text-slate-700 dark:text-slate-300">
+                        <div>{formatDisplayDateTime(mealStart)}</div>
+                        <div className="flex items-center gap-1 text-slate-400">
+                          <ArrowRight className="h-3 w-3" />
+                          {formatDisplayDateTime(mealEnd)}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Footer Controls */}
-                <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                      Active Operational Rule
-                    </span>
+                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
+                    <div className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      Active
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        leftIcon={<Edit2 className="h-3.5 w-3.5" />}
+                        onClick={() => handleOpenEditModal(meal)}
+                        className="rounded-lg"
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                        onClick={() => setDeletingMealId(id)}
+                        className="rounded-lg"
+                      >
+                        Delete
+                      </Button>
+                    </div>
                   </div>
-
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      leftIcon={<Edit2 className="w-3.5 h-3.5" />}
-                      onClick={() => handleOpenEditModal(meal)}
-                      className="border-slate-300 dark:border-slate-700 hover:border-cyan-500/50 hover:text-cyan-400 rounded-xl transition-all"
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      leftIcon={<Trash2 className="w-3.5 h-3.5" />}
-                      onClick={() => setDeletingMealId(id)}
-                      className="rounded-xl bg-red-500/10 text-red-600 border border-red-500/30 hover:bg-red-600 hover:text-white transition-all"
-                    >
-                      Delete
-                    </Button>
-                  </div>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
             );
           })}
         </div>
       )}
 
-      {/* FORM MODAL (Isolated Draft State per Edit/Create Session) */}
+      {/* Create / Edit modal — functionality unchanged */}
       <Modal
         isOpen={isModalOpen}
         onClose={handleCloseModal}
         title={
-          <div className="flex items-center gap-2.5 text-slate-900 dark:text-slate-100">
-            <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-500">
-              <Layers className="w-4.5 h-4.5" />
+          <div className="flex items-center gap-2 text-slate-900 dark:text-slate-100">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              <Layers className="h-4 w-4" />
             </div>
-            <span className="font-bold">
-              {editingMealId !== null ? 'Edit Meal Setting' : 'Create Meal Setting'}
+            <span className="font-semibold">
+              {editingMealId !== null ? 'Edit meal setting' : 'Create meal setting'}
             </span>
           </div>
         }
         subtitle={
           editingMealId !== null
-            ? `Updating configuration for Meal Setting #${editingMealId}`
-            : 'Configure new meal schedule, menu items, and pricing rule'
+            ? `Update meal setting #${editingMealId}`
+            : 'Configure the meal, menu, price, and schedule'
         }
         maxWidth="lg"
         footer={
-          <div className="flex items-center justify-end gap-3 w-full">
-            <Button variant="outline" size="md" onClick={handleCloseModal} disabled={isSubmitting} className="rounded-xl">
+          <div className="flex w-full items-center justify-end gap-2">
+            <Button variant="outline" size="md" onClick={handleCloseModal} disabled={isSubmitting} className="rounded-lg">
               Cancel
             </Button>
             <Button
               variant="primary"
               size="md"
-              leftIcon={<CheckCircle2 className="w-4 h-4" />}
+              leftIcon={<CheckCircle2 className="h-4 w-4" />}
               onClick={handleSubmitForm}
               disabled={isSubmitting}
-              className="bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:shadow-[0_0_20px_rgba(6,182,212,0.4)] rounded-xl"
+              className="rounded-lg"
             >
-              {isSubmitting ? 'Saving to Database...' : editingMealId !== null ? 'Save Changes' : 'Create Setting'}
+              {isSubmitting ? 'Saving…' : editingMealId !== null ? 'Save changes' : 'Create setting'}
             </Button>
           </div>
         }
       >
         <form onSubmit={handleSubmitForm} className="space-y-6 pt-1">
-          {/* Meal Type Radio Selection */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-              Meal Type Enum (meal_type)
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <label className="mb-2 block text-xs font-medium text-slate-600 dark:text-slate-300">Meal type</label>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {(['breakfast', 'lunch', 'snacks', 'dinner'] as MealType[]).map((type) => {
                 const isSelected = formState.meal_type === type;
-                const theme = MEAL_TYPE_THEMES[type];
                 return (
                   <button
                     key={type}
                     type="button"
                     onClick={() => setFormState((prev) => ({ ...prev, meal_type: type }))}
-                    className={`h-11 px-3 rounded-xl border text-xs font-bold capitalize flex items-center justify-center gap-2 transition-all cursor-pointer ${isSelected
-                      ? 'bg-slate-900 dark:bg-slate-800 text-cyan-400 border-cyan-500 shadow-[0_0_15px_rgba(6,182,212,0.3)]'
-                      : 'bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800/50'
+                    className={`h-10 rounded-lg border px-3 text-xs font-medium capitalize transition-colors ${isSelected
+                        ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
                       }`}
                   >
-                    <Utensils className="w-3.5 h-3.5" />
-                    {theme.label}
+                    {MEAL_TYPE_THEMES[type].label}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Price Input */}
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-              Pass Price (decimal 10,2)
-            </label>
-            <div className="relative">
-              <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">
-                ₹
-              </div>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={formState.price}
-                onChange={(e) => setFormState((prev) => ({ ...prev, price: e.target.value }))}
-                placeholder="50.00"
-                className={`w-full h-11 pl-8 pr-4 bg-slate-50 dark:bg-slate-900/80 border rounded-xl text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 transition-all ${formErrors.price ? 'border-red-500 focus:ring-red-500/20' : 'border-slate-300 dark:border-slate-700/80'
-                  }`}
-              />
-            </div>
-            {formErrors.price && (
-              <span className="text-xs font-medium text-red-500 mt-1 block">{formErrors.price}</span>
-            )}
-          </div>
+          <Input
+            label="Pass price"
+            type="number"
+            step="0.01"
+            min="0"
+            value={formState.price}
+            onChange={(e) => setFormState((prev) => ({ ...prev, price: e.target.value }))}
+            placeholder="50.00"
+            leftIcon={<span className="text-sm font-medium">₹</span>}
+            error={formErrors.price}
+          />
 
-          {/* Meal Items Tag Manager (JSON Payload) */}
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-              Menu Items (meal_items JSON)
-            </label>
-            <div className="flex gap-2 mb-2.5">
-              <input
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-slate-600 dark:text-slate-300">Menu items</label>
+            <div className="flex gap-2">
+              <Input
                 type="text"
                 value={formState.itemInput}
                 onChange={(e) => setFormState((prev) => ({ ...prev, itemInput: e.target.value }))}
                 onKeyDown={handleItemKeyDown}
-                placeholder="Type item (e.g. Masala Dosa) & press Enter"
-                className="flex-1 h-11 px-4 bg-slate-50 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700/80 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 transition-all"
+                placeholder="e.g. Masala Dosa"
+                className="flex-1"
+                error={formErrors.itemInput}
               />
-              <Button type="button" variant="secondary" size="md" onClick={handleAddItemTag} className="rounded-xl">
-                Add Item
+              <Button type="button" variant="secondary" size="md" onClick={handleAddItemTag} className="shrink-0 rounded-lg">
+                Add
               </Button>
             </div>
-
-            <div className="min-h-[60px] p-3.5 bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl flex flex-wrap gap-2">
+            <div className="flex min-h-[52px] flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/40">
               {formState.itemsList.length > 0 ? (
                 formState.itemsList.map((item, idx) => (
-                  <span
+                  <Badge
                     key={idx}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-cyan-500/10 dark:bg-cyan-400/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 rounded-xl text-xs font-semibold"
+                    variant="primary"
+                    size="md"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                   >
                     {item}
                     <button
                       type="button"
                       onClick={() => handleRemoveItemTag(item)}
-                      className="hover:text-red-500 transition-colors p-0.5 cursor-pointer"
+                      className="ml-0.5 rounded p-0.5 text-slate-400 hover:text-red-500"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="h-3.5 w-3.5" />
                     </button>
-                  </span>
+                  </Badge>
                 ))
               ) : (
-                <span className="text-xs text-slate-400 italic">No menu items added yet. Type an item above and click Add.</span>
+                <span className="text-xs text-slate-400">No menu items added yet.</span>
               )}
             </div>
-            {formErrors.itemsList && (
-              <span className="text-xs font-medium text-red-500 mt-1 block">{formErrors.itemsList}</span>
-            )}
+            {formErrors.itemsList && <span className="block text-xs text-red-500">{formErrors.itemsList}</span>}
           </div>
 
-          {/* Booking Start & End Window */}
-          <div className="p-4 bg-slate-50/80 dark:bg-slate-950/50 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-              <Calendar className="w-4 h-4" />
-              Booking Window (booking_start_at & booking_end_at)
+          <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+            <div className="mb-4 flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-slate-500" />
+              <div>
+                <p className="text-sm font-medium text-slate-800 dark:text-slate-200">Booking window</p>
+                <p className="text-xs text-slate-400">When students can book this meal</p>
+              </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Booking Start Datetime
-                </label>
-                <input
-                  type="datetime-local"
-                  value={formState.booking_start_at}
-                  onChange={(e) => setFormState((prev) => ({ ...prev, booking_start_at: e.target.value }))}
-                  className={`w-full h-10 px-3 bg-white dark:bg-slate-900 border rounded-xl text-xs text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 ${formErrors.booking_start_at ? 'border-red-500' : 'border-slate-300 dark:border-slate-700'
-                    }`}
-                />
-                {formErrors.booking_start_at && (
-                  <span className="text-[11px] text-red-500 mt-0.5 block">{formErrors.booking_start_at}</span>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Booking End Datetime
-                </label>
-                <input
-                  type="datetime-local"
-                  value={formState.booking_end_at}
-                  onChange={(e) => setFormState((prev) => ({ ...prev, booking_end_at: e.target.value }))}
-                  className={`w-full h-10 px-3 bg-white dark:bg-slate-900 border rounded-xl text-xs text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 ${formErrors.booking_end_at ? 'border-red-500' : 'border-slate-300 dark:border-slate-700'
-                    }`}
-                />
-                {formErrors.booking_end_at && (
-                  <span className="text-[11px] text-red-500 mt-0.5 block">{formErrors.booking_end_at}</span>
-                )}
-              </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                label="Booking start"
+                type="datetime-local"
+                value={formState.booking_start_at}
+                onChange={(e) => setFormState((prev) => ({ ...prev, booking_start_at: e.target.value }))}
+                error={formErrors.booking_start_at}
+              />
+              <Input
+                label="Booking end"
+                type="datetime-local"
+                value={formState.booking_end_at}
+                onChange={(e) => setFormState((prev) => ({ ...prev, booking_end_at: e.target.value }))}
+                error={formErrors.booking_end_at}
+              />
             </div>
           </div>
 
-          {/* Meal Start & End Window */}
-          <div className="p-4 bg-slate-50/80 dark:bg-slate-950/50 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              <Clock className="w-4 h-4" />
-              Meal Serving Window (meal_start_at & meal_end_at)
+          <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+            <div className="mb-4 flex items-center gap-2">
+              <Clock className="h-4 w-4 text-slate-500" />
+              <div>
+                <p className="text-sm font-medium text-slate-800 dark:text-slate-200">Serving window</p>
+                <p className="text-xs text-slate-400">When the meal is available</p>
+              </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Meal Serving Start
-                </label>
-                <input
-                  type="datetime-local"
-                  value={formState.meal_start_at}
-                  onChange={(e) => setFormState((prev) => ({ ...prev, meal_start_at: e.target.value }))}
-                  className={`w-full h-10 px-3 bg-white dark:bg-slate-900 border rounded-xl text-xs text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 ${formErrors.meal_start_at ? 'border-red-500' : 'border-slate-300 dark:border-slate-700'
-                    }`}
-                />
-                {formErrors.meal_start_at && (
-                  <span className="text-[11px] text-red-500 mt-0.5 block">{formErrors.meal_start_at}</span>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Meal Serving End
-                </label>
-                <input
-                  type="datetime-local"
-                  value={formState.meal_end_at}
-                  onChange={(e) => setFormState((prev) => ({ ...prev, meal_end_at: e.target.value }))}
-                  className={`w-full h-10 px-3 bg-white dark:bg-slate-900 border rounded-xl text-xs text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 ${formErrors.meal_end_at ? 'border-red-500' : 'border-slate-300 dark:border-slate-700'
-                    }`}
-                />
-                {formErrors.meal_end_at && (
-                  <span className="text-[11px] text-red-500 mt-0.5 block">{formErrors.meal_end_at}</span>
-                )}
-              </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                label="Serving start"
+                type="datetime-local"
+                value={formState.meal_start_at}
+                onChange={(e) => setFormState((prev) => ({ ...prev, meal_start_at: e.target.value }))}
+                error={formErrors.meal_start_at}
+              />
+              <Input
+                label="Serving end"
+                type="datetime-local"
+                value={formState.meal_end_at}
+                onChange={(e) => setFormState((prev) => ({ ...prev, meal_end_at: e.target.value }))}
+                error={formErrors.meal_end_at}
+              />
             </div>
           </div>
         </form>
       </Modal>
 
-      {/* DELETE CONFIRMATION MODAL */}
+      {/* Delete confirmation — functionality unchanged */}
       <Modal
         isOpen={deletingMealId !== null}
         onClose={() => setDeletingMealId(null)}
         title={
-          <div className="flex items-center gap-2.5 text-red-600 dark:text-red-400 font-bold">
-            <div className="w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-500">
-              <AlertTriangle className="w-4.5 h-4.5" />
+          <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 dark:border-red-900/50 dark:bg-red-950/30">
+              <AlertTriangle className="h-4 w-4" />
             </div>
-            <span>Confirm Delete Meal Setting</span>
+            <span className="font-semibold">Delete meal setting?</span>
           </div>
         }
-        subtitle={`Permanently removing meal setting #${deletingMealId}`}
+        subtitle={`Meal setting #${deletingMealId}`}
         maxWidth="sm"
         footer={
-          <div className="flex items-center justify-end gap-3 w-full">
-            <Button
-              variant="outline"
-              size="md"
-              onClick={() => setDeletingMealId(null)}
-              disabled={isDeleting}
-              className="rounded-xl"
-            >
+          <div className="flex w-full items-center justify-end gap-2">
+            <Button variant="outline" size="md" onClick={() => setDeletingMealId(null)} disabled={isDeleting} className="rounded-lg">
               Cancel
             </Button>
             <Button
               variant="danger"
               size="md"
-              leftIcon={<Trash2 className="w-4 h-4" />}
+              leftIcon={<Trash2 className="h-4 w-4" />}
               onClick={handleConfirmDelete}
               disabled={isDeleting}
-              className="bg-gradient-to-r from-red-600 to-rose-600 hover:shadow-[0_0_18px_rgba(225,29,72,0.4)] rounded-xl"
+              className="rounded-lg"
             >
-              {isDeleting ? 'Deleting...' : 'Delete Setting'}
+              {isDeleting ? 'Deleting…' : 'Delete setting'}
             </Button>
           </div>
         }
       >
-        <div className="space-y-3 pt-1">
-          <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-            Are you sure you want to delete meal setting <strong className="text-slate-900 dark:text-slate-100 font-mono">#{deletingMealId}</strong>?
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-900/50 dark:bg-red-950/20">
+          <p className="text-sm leading-relaxed text-red-700 dark:text-red-300">
+            This permanently removes meal setting <strong>#{deletingMealId}</strong>. This action cannot be undone.
           </p>
-          <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl text-xs text-red-700 dark:text-red-300 font-medium">
-            This action cannot be undone and will issue HTTP <code className="font-mono font-bold">DELETE /admin/meal-settings/{deletingMealId}</code> to the backend.
-          </div>
         </div>
       </Modal>
     </AdminShell>

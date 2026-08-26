@@ -2,26 +2,28 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  variant?: 'neutral' | 'primary' | 'secondary' | 'warning' | 'error' | 'outline';
+  variant?: 'default' | 'neutral' | 'primary' | 'secondary' | 'warning' | 'error' | 'destructive' | 'outline';
   size?: 'sm' | 'md';
   icon?: React.ReactNode;
 }
 
 export const Badge: React.FC<BadgeProps> = ({
   className,
-  variant = 'neutral',
+  variant = 'default',
   size = 'md',
   icon,
   children,
   ...props
 }) => {
   const variantStyles = {
-    neutral: 'bg-slate-100 text-slate-700 border-slate-200',
-    primary: 'bg-blue-50 text-blue-700 border-blue-200',
-    secondary: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    warning: 'bg-amber-50 text-amber-800 border-amber-200',
-    error: 'bg-red-50 text-red-700 border-red-200',
-    outline: 'bg-white text-slate-700 border-slate-300',
+    default: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-transparent hover:bg-slate-800 dark:hover:bg-slate-200 shadow-xs',
+    neutral: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+    primary: 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+    secondary: 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border-transparent hover:bg-slate-200 dark:hover:bg-slate-700',
+    warning: 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+    error: 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800',
+    destructive: 'bg-red-600 dark:bg-red-500 text-white border-transparent hover:bg-red-700 dark:hover:bg-red-600',
+    outline: 'bg-transparent text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700',
   };
 
   const sizeStyles = {
@@ -32,8 +34,8 @@ export const Badge: React.FC<BadgeProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md border shrink-0 select-none leading-tight',
-        variantStyles[variant],
+        'inline-flex items-center rounded-full border shrink-0 select-none leading-tight transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2',
+        variantStyles[variant] || variantStyles.default,
         sizeStyles[size],
         className
       )}
@@ -44,3 +46,4 @@ export const Badge: React.FC<BadgeProps> = ({
     </span>
   );
 };
+
