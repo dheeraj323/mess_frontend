@@ -52,9 +52,26 @@ export const useUserStore = create<UserState>((set) => ({
 
   syncUserWithBackend: async (payload: UserProfile) => {
     set({ isLoading: true, error: null });
+
+    const metadataRole = (payload.role || payload.unsafeMetadata?.role) as string | undefined;
+    const normalizedFallbackRole = typeof metadataRole === 'string' ? metadataRole.trim().toLowerCase() : '';
+    const fallbackRole: UserRole =
+      normalizedFallbackRole === 'admin'
+        ? 'admin'
+        : normalizedFallbackRole === 'staff'
+          ? 'staff'
+          : 'student';
+
+    const fallbackDashboardUrl =
+      fallbackRole === 'admin'
+        ? '/dashboard/admin'
+        : fallbackRole === 'staff'
+          ? '/dashboard/staff/scanner'
+          : '/dashboard/admin';
+
     try {
       const baseUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
-      console.log("baseurl is ",baseUrl)
+      console.log("baseurl is ", baseUrl);
       const response = await fetch(`${baseUrl}/users/signup`, {
         method: 'POST',
         headers: {
@@ -66,9 +83,16 @@ export const useUserStore = create<UserState>((set) => ({
 
       if (!response.ok) {
         const errorMsg = `Server error: ${response.status} ${response.statusText}`;
-        console.error('[Zustand UserStore] Failed sync:', errorMsg);
-        set({ error: errorMsg, isLoading: false, isSynced: true });
-        return { success: false, role: 'student', dashboardUrl: '/dashboard/student' };
+        console.warn('[Zustand UserStore] Sync notice (server response not ok):', errorMsg);
+        set({
+          user: { ...payload, role: fallbackRole },
+          role: fallbackRole,
+          dashboardUrl: fallbackDashboardUrl,
+          error: errorMsg,
+          isLoading: false,
+          isSynced: true,
+        });
+        return { success: false, role: fallbackRole, dashboardUrl: fallbackDashboardUrl };
       }
 
       const result = await response.json();
@@ -87,8 +111,10 @@ export const useUserStore = create<UserState>((set) => ({
         normalizedRole === 'admin'
           ? 'admin'
           : normalizedRole === 'staff'
-          ? 'staff'
-          : 'student';
+            ? 'staff'
+            : normalizedRole === 'student'
+              ? 'student'
+              : fallbackRole;
 
       const rawDashboardUrl = result?.dashboardUrl || result?.data?.dashboardUrl || result?.dashboard_url;
       const targetDashboardUrl: string =
@@ -96,8 +122,8 @@ export const useUserStore = create<UserState>((set) => ({
         (assignedRole === 'admin'
           ? '/dashboard/admin'
           : assignedRole === 'staff'
-          ? '/dashboard/staff/scanner'
-          : '/dashboard/student');
+            ? '/dashboard/staff/scanner'
+            : '/dashboard/student');
 
       set({
         user: { ...payload, role: assignedRole },
@@ -111,9 +137,16 @@ export const useUserStore = create<UserState>((set) => ({
       return { success: true, role: assignedRole, dashboardUrl: targetDashboardUrl };
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : 'Unknown sync error';
-      console.error('[Zustand UserStore] Sync exception:', errorMsg);
-      set({ error: errorMsg, isLoading: false, isSynced: true });
-      return { success: false, role: 'student', dashboardUrl: '/dashboard/student' };
+      console.warn('[Zustand UserStore] Backend offline/unreachable:', errorMsg);
+      set({
+        user: { ...payload, role: fallbackRole },
+        role: fallbackRole,
+        dashboardUrl: fallbackDashboardUrl,
+        error: errorMsg,
+        isLoading: false,
+        isSynced: true,
+      });
+      return { success: false, role: fallbackRole, dashboardUrl: fallbackDashboardUrl };
     }
   },
 

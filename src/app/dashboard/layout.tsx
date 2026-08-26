@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useUser, useAuth } from '@clerk/nextjs';
-import { useUserStore, UserProfile } from '@/store/useUserStore';
+import { useUserStore, UserProfile, UserRole } from '@/store/useUserStore';
 import { DashboardSkeleton } from '@/components/ui/DashboardSkeleton';
 
 export default function DashboardLayout({
@@ -42,11 +42,12 @@ export default function DashboardLayout({
                         rollNumber: (user.unsafeMetadata?.rollNumber as string) || '',
                         roomNumber: (user.unsafeMetadata?.roomNumber as string) || '',
                         phoneNumber: (user.unsafeMetadata?.phoneNumber as string) || user.primaryPhoneNumber?.phoneNumber || '',
+                        role: (user.unsafeMetadata?.role as UserRole) || undefined,
                         // imageUrl: user.imageUrl || '',
                         createdAt: user.createdAt ? new Date(user.createdAt).getTime() : undefined,
                         updatedAt: user.updatedAt ? new Date(user.updatedAt).getTime() : undefined,
                     };
-                    console.log("payload is ", payload)
+                    console.log("payload is ", payload);
                     // Sync with backend and receive verified role & dashboardUrl
                     const { role: assignedRole, dashboardUrl: targetDashboardUrl } = await syncUserWithBackend(payload);
 
@@ -62,7 +63,7 @@ export default function DashboardLayout({
                         }, 300);
                     }
                 } catch (err) {
-                    console.error('[DashboardLayout] Error during conditional routing sync:', err);
+                    console.warn('[DashboardLayout] Offline fallback during conditional routing sync:', err);
                     setIsSynced(true);
                 }
             } else if (isLoaded && !isSignedIn) {
