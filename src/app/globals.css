@@ -3,7 +3,7 @@
 
 @layer base {
   :root {
-    /* Brand & Primary */
+    /* ── Brand & Primary ─────────────────────────────────── */
     --color-primary: #2563eb;
     --color-primary-hover: #1d4ed8;
     --color-primary-active: #1e40af;
@@ -11,34 +11,34 @@
     --color-primary-light: #eff6ff;
     --color-primary-border: #bfdbfe;
 
-    /* Secondary */
+    /* ── Secondary ───────────────────────────────────────── */
     --color-secondary: #0f172a;
     --color-secondary-hover: #1e293b;
     --color-secondary-active: #334155;
     --color-secondary-foreground: #ffffff;
     --color-secondary-light: #f8fafc;
 
-    /* Surfaces & Layout */
+    /* ── Surfaces & Layout ───────────────────────────────── */
     --color-background: #f8fafc;
     --color-surface: #ffffff;
     --color-surface-muted: #f1f5f9;
     --color-surface-hover: #f8fafc;
     --color-surface-subtle: #f8f9ff;
 
-    /* Text & Content */
+    /* ── Text & Content ──────────────────────────────────── */
     --color-text-primary: #0f172a;
     --color-text-secondary: #475569;
     --color-text-muted: #64748b;
     --color-text-subtle: #94a3b8;
     --color-text-inverse: #ffffff;
 
-    /* Borders */
+    /* ── Borders ─────────────────────────────────────────── */
     --color-border: #e2e8f0;
     --color-border-subtle: #f1f5f9;
     --color-border-strong: #cbd5e1;
     --color-border-focus: #2563eb;
 
-    /* Status Tokens */
+    /* ── Status Tokens ───────────────────────────────────── */
     --color-success: #16a34a;
     --color-success-hover: #15803d;
     --color-success-foreground: #166534;
@@ -62,6 +62,33 @@
     --color-info-foreground: #3730a3;
     --color-info-bg: #eef2ff;
     --color-info-border: #c7d2fe;
+
+    /* ── Spacing Tokens ──────────────────────────────────── */
+    --space-xs: 0.375rem;   /* 6px  */
+    --space-sm: 0.5rem;     /* 8px  */
+    --space-md: 0.75rem;    /* 12px */
+    --space-base: 1rem;     /* 16px */
+    --space-lg: 1.25rem;    /* 20px */
+    --space-xl: 1.5rem;     /* 24px */
+    --space-2xl: 2rem;      /* 32px */
+
+    /* ── Radius Tokens ───────────────────────────────────── */
+    --radius-sm: 0.375rem;  /* 6px  */
+    --radius-md: 0.5rem;    /* 8px  */
+    --radius-lg: 0.75rem;   /* 12px — standard card radius */
+    --radius-xl: 1rem;      /* 16px */
+    --radius-full: 9999px;
+
+    /* ── Shadow Tokens ───────────────────────────────────── */
+    --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+    --shadow-sm: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+    --shadow-card: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 2px 4px -1px rgba(15, 23, 42, 0.03);
+
+    /* ── Layout Tokens ───────────────────────────────────── */
+    --page-section-gap: 1.5rem;  /* 24px — gap between major page sections */
+    --grid-gap: 1rem;            /* 16px — gap between grid items */
+    --grid-gap-lg: 1.25rem;      /* 20px — gap for larger grids */
+    --card-padding: 1.25rem;     /* 20px — standard card internal padding */
   }
 
   * {
@@ -96,13 +123,15 @@
   }
 }
 
-/* Functional Elevation Utility Tokens */
+/* ═══════════════════════════════════════════════════════════
+   Functional Elevation Utility Tokens
+   ═══════════════════════════════════════════════════════════ */
 .shadow-xs {
-  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  box-shadow: var(--shadow-xs);
 }
 
 .shadow-sm {
-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  box-shadow: var(--shadow-sm);
 }
 
 .shadow-md {
@@ -114,14 +143,78 @@
 }
 
 .shadow-card {
-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 2px 4px -1px rgba(15, 23, 42, 0.03);
+  box-shadow: var(--shadow-card);
 }
 
 .shadow-floating {
   box-shadow: 0 20px 30px -10px rgba(15, 23, 42, 0.15), 0 10px 15px -5px rgba(15, 23, 42, 0.08);
 }
 
-/* Scrollbar Customization */
+/* ═══════════════════════════════════════════════════════════
+   Reusable Layout Utility Classes
+   ═══════════════════════════════════════════════════════════ */
+
+/* Page-level vertical section spacing */
+.page-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-section-gap);
+}
+
+/* Standardized control / filter toolbar */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--card-padding);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+/* Section label (uppercase tiny label above a section) */
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-subtle);
+}
+
+/* Consistent status indicator dot */
+.status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+.status-dot--success { background-color: var(--color-success); }
+.status-dot--error { background-color: var(--color-error); }
+.status-dot--warning { background-color: var(--color-warning); }
+.status-dot--primary { background-color: var(--color-primary); }
+.status-dot--muted { background-color: var(--color-border-strong); }
+
+/* Pill / chip tag for inline items */
+.item-chip {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Scrollbar Customization
+   ═══════════════════════════════════════════════════════════ */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -132,15 +225,17 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
+  background: var(--color-border-strong);
+  border-radius: var(--radius-full);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--color-text-subtle);
 }
 
-/* Focus Ring Customization */
+/* ═══════════════════════════════════════════════════════════
+   Focus & Selection
+   ═══════════════════════════════════════════════════════════ */
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;

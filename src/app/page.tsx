@@ -45,8 +45,7 @@ function UserAvatarDropdown() {
 
   const handleSignOut = async () => {
     setOpen(false);
-    await signOut();
-    router.push('/login');
+    await signOut({ redirectUrl: '/login' });
   };
 
   return (

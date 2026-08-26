@@ -1,10 +1,26 @@
 export type MealType = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack';
+export type DbMealType = 'breakfast' | 'lunch' | 'snacks' | 'dinner';
+export type DerivedMealStatus = 'Upcoming' | 'Booking Open' | 'Booking Closed' | 'Meal In Progress' | 'Completed';
 export type BookingStatus = 'Booked' | 'Consumed' | 'Cancelled' | 'Expired';
 export type QRTokenStatus = 'Active' | 'Used' | 'Expired';
 export type TokenAttemptStatus = 'Success' | 'Expired' | 'AlreadyUsed' | 'Invalid';
 export type PaymentStatus = 'Completed' | 'Pending' | 'Failed';
 export type PaymentMethod = 'UPI' | 'Credit Card' | 'Debit Card' | 'Net Banking';
 export type UserRole = 'student' | 'staff' | 'admin';
+
+export interface MealRecord {
+  meal_id: number;
+  meal_type: DbMealType;
+  meal_date: string;
+  price: number;
+  meal_items: string[] | Record<string, any> | null;
+  booking_start_at: string;
+  booking_end_at: string;
+  meal_start_at: string;
+  meal_end_at: string;
+  created_at?: string;
+  updated_at?: string;
+}
 
 export interface Student {
   id: string;

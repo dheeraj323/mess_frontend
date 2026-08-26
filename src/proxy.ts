@@ -1,22 +1,25 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 
+// Public routes that don't require authentication
 const isPublicRoute = createRouteMatcher([
-  '/',
-  '/login(.*)',
-  '/signup(.*)',
-  '/sign-in(.*)',
-  '/sign-up(.*)',
-  '/sso-callback(.*)',
-  '/api/webhooks(.*)',
+  '/',                    // Homepage
+  '/login(.*)',           // Custom login/signup page
+  '/signup(.*)',          // Signup alias route
+  '/sign-in(.*)',         // Clerk fallback sign-in route
+  '/sign-up(.*)',         // Clerk fallback sign-up route
+  '/sso-callback(.*)',    // OAuth callback (Google, etc.)
+  '/api/webhooks(.*)',    // Webhook endpoints
 ]);
 
 export default clerkMiddleware(async (auth, req) => {
+  // If the route is NOT public, protect it — redirect unauthenticated users to /login
   if (!isPublicRoute(req)) {
     await auth.protect({
       unauthenticatedUrl: new URL('/login', req.url).toString(),
     });
   }
+
   return NextResponse.next();
 });
 
@@ -26,7 +29,5 @@ export const config = {
     '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
     // Always run for API routes
     '/(api|trpc)(.*)',
-    // Always run for Clerk's auto-proxy path
-    '/__clerk/:path*',
   ],
 };

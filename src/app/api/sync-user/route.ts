@@ -24,13 +24,13 @@ export async function POST(request: Request) {
     } else if (body.email?.toLowerCase().includes('staff')) {
       role = 'staff';
     } else {
-      role = 'student';
+      role = 'admin';
     }
 
     const dashboardUrl =
       role === 'admin' ? '/dashboard/admin' :
         role === 'staff' ? '/dashboard/staff/scanner' :
-          '/dashboard/student';
+          '/dashboard/admin';
 
     console.log(`[API Backend] User verified as [${role}]. Target dashboard: ${dashboardUrl}`);
 

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useClerk } from '@clerk/nextjs';
 import { StudentShell } from '@/components/shells/StudentShell';
 import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/ui/Avatar';
@@ -15,6 +16,7 @@ import { KeyRound, LogOut, Phone, Mail, Building, Lock, ShieldCheck } from 'luci
 
 export default function StudentProfilePage() {
   const router = useRouter();
+  const { signOut } = useClerk();
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [currentPass, setCurrentPass] = useState('');
   const [newPass, setNewPass] = useState('');
@@ -32,8 +34,8 @@ export default function StudentProfilePage() {
     setTimeout(() => setToastMessage(''), 4000);
   };
 
-  const handleLogout = () => {
-    router.push('/login');
+  const handleLogout = async () => {
+    await signOut({ redirectUrl: '/login' });
   };
 
   return (

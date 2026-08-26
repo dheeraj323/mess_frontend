@@ -3,6 +3,10 @@
 import React from 'react';
 import Link from 'next/link';
 import { StudentShell } from '@/components/shells/StudentShell';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { Typography } from '@/components/ui/Typography';
+import { Card } from '@/components/ui/Card';
 import { currentStudent, todayMeals, mockBookings } from '@/data/mockData';
 import {
   QrCode,
@@ -45,115 +49,123 @@ export default function StudentDashboardPage() {
 
   return (
     <StudentShell title="Home">
-      <div className="max-w-lg mx-auto px-1 space-y-6 pb-10">
+      <div className="max-w-lg mx-auto px-1 page-sections pb-10">
 
         {/* 1. Greeting */}
         <div className="flex items-end justify-between pt-1">
           <div>
-            <p className="text-[13px] text-slate-500 font-medium mb-0.5">Good morning</p>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight leading-none">
+            <Typography variant="caption" color="muted" className="font-medium mb-0.5 block">
+              Good morning
+            </Typography>
+            <Typography variant="h2" color="primary" className="tracking-tight leading-none">
               {currentStudent.name.split(' ')[0]}
-            </h1>
+            </Typography>
           </div>
-          <span className="text-[12px] text-slate-400 font-medium pb-0.5">{dateStr}</span>
+          <Typography variant="caption" color="subtle" className="pb-0.5">
+            {dateStr}
+          </Typography>
         </div>
 
         {/* 2. Today booking status pills */}
         <div className="flex items-center gap-2">
           <CalendarCheck className="w-4 h-4 text-slate-400 shrink-0" />
-          <span className="text-[12px] text-slate-500 font-medium mr-1">Today</span>
+          <Typography variant="caption" color="muted" className="font-medium mr-1">
+            Today
+          </Typography>
           {displayMeals.map((meal) => {
             const booking = studentBookings.find((b) => b.mealType === meal.type);
             const isDone = booking?.status === 'Consumed' || booking?.status === 'Booked';
             return (
-              <span
+              <Badge
                 key={meal.id}
-                className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full ${
-                  isDone
-                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                    : 'bg-slate-100 text-slate-500 border border-slate-200'
-                }`}
+                variant={isDone ? 'success' : 'secondary'}
+                size="sm"
               >
                 {isDone && <Check className="w-2.5 h-2.5" />}
                 {meal.type}
-              </span>
+              </Badge>
             );
           })}
-          <span className="ml-auto text-[11px] text-slate-400 font-medium whitespace-nowrap">
+          <Typography variant="caption" color="subtle" className="ml-auto whitespace-nowrap">
             {bookedCount}/{displayMeals.length} booked
-          </span>
+          </Typography>
         </div>
 
         {/* 3. Next Meal card */}
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+        <Card className="overflow-hidden p-0">
           {/* Solid header bar */}
-          <div className="bg-blue-600 px-4 py-2.5 flex items-center justify-between">
+          <div className="bg-blue-600 px-5 py-2.5 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-blue-200 uppercase tracking-wider">
+              <Typography variant="caption" color="inverse" className="font-bold uppercase tracking-wider opacity-70">
                 Next Meal
-              </span>
+              </Typography>
               <span className="w-1 h-1 rounded-full bg-blue-400" />
-              <span className="text-[11px] font-bold text-white uppercase tracking-wider">
+              <Typography variant="caption" color="inverse" className="font-bold uppercase tracking-wider">
                 {nextMeal.type}
-              </span>
+              </Typography>
             </div>
-            <div className="flex items-center gap-1 text-blue-100 text-[11px] font-medium">
+            <div className="flex items-center gap-1 text-blue-100">
               <Clock className="w-3 h-3" />
-              {nextMeal.startTime} – {nextMeal.endTime}
+              <Typography variant="caption" color="inverse" className="opacity-80">
+                {nextMeal.startTime} – {nextMeal.endTime}
+              </Typography>
             </div>
           </div>
 
           {/* Body */}
-          <div className="px-4 py-4 space-y-3">
+          <div className="px-5 py-5 space-y-3">
             <div>
-              <h2 className="text-[17px] font-bold text-slate-900 leading-snug">
+              <Typography variant="h4" color="primary" className="leading-snug">
                 {nextMeal.title}
-              </h2>
-              <p className="text-[12px] text-slate-500 mt-1 leading-relaxed">
+              </Typography>
+              <Typography variant="caption" color="muted" className="mt-1 block leading-relaxed">
                 {nextMeal.menuItems.join(' · ')}
-              </p>
+              </Typography>
             </div>
 
             <div className="flex items-center justify-between gap-3 pt-1">
-              <div className="flex items-center gap-1.5 text-[11px] text-amber-700 font-medium">
+              <div className="flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                Booking closes in 45 min
+                <Typography variant="caption" color="warning" className="font-medium">
+                  Booking closes in 45 min
+                </Typography>
               </div>
               {isNextMealBooked ? (
                 <Link href="/dashboard/student/qr">
-                  <button className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-[13px] font-semibold px-4 py-2 rounded-lg transition-colors shrink-0">
-                    <QrCode className="w-4 h-4" />
+                  <Button variant="primary" size="sm" leftIcon={<QrCode className="w-4 h-4" />}>
                     Show QR Pass
-                  </button>
+                  </Button>
                 </Link>
               ) : (
                 <Link href={`/dashboard/student/book?meal=${nextMeal.type}`}>
-                  <button className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-[13px] font-semibold px-4 py-2 rounded-lg transition-colors shrink-0">
+                  <Button variant="primary" size="sm" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
                     Book Lunch
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  </Button>
                 </Link>
               )}
             </div>
           </div>
-        </div>
+        </Card>
 
         {/* 4. Today's Meals Timeline */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-[13px] font-bold text-slate-800 uppercase tracking-wider">
+            <Typography variant="label" color="muted">
               Today&apos;s meals
-            </h2>
+            </Typography>
             <Link
               href="/dashboard/student/history"
-              className="text-[12px] text-blue-600 font-semibold hover:underline flex items-center gap-0.5"
+              className="text-blue-600 hover:underline flex items-center gap-0.5"
             >
-              History <ChevronRight className="w-3.5 h-3.5" />
+              <Typography variant="caption" color="info" className="font-semibold">
+                History
+              </Typography>
+              <ChevronRight className="w-3.5 h-3.5 text-blue-600" />
             </Link>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm divide-y divide-slate-100">
-            {displayMeals.map((meal, idx) => {
+          <Card className="overflow-hidden p-0 divide-y divide-slate-100">
+            {displayMeals.map((meal) => {
               const booking = studentBookings.find((b) => b.mealType === meal.type);
               const isBooked = booking?.status === 'Booked';
               const isConsumed = booking?.status === 'Consumed';
@@ -162,88 +174,82 @@ export default function StudentDashboardPage() {
               return (
                 <div
                   key={meal.id}
-                  className={`flex items-center gap-3 px-4 py-3.5 ${
+                  className={`flex items-center gap-3 px-5 py-3.5 ${
                     isConsumed ? 'opacity-60' : ''
                   } ${isNext ? 'bg-blue-50/50' : ''}`}
                 >
                   {/* Status dot */}
                   <span
-                    className={`w-2 h-2 rounded-full shrink-0 mt-0.5 self-start ${
+                    className={`status-dot mt-0.5 self-start ${
                       isConsumed
-                        ? 'bg-emerald-500'
+                        ? 'status-dot--success'
                         : isNext
-                        ? 'bg-blue-600 animate-pulse'
-                        : 'bg-slate-300'
+                        ? 'status-dot--primary animate-pulse'
+                        : 'status-dot--muted'
                     }`}
                   />
 
                   {/* Meal info */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-baseline gap-2">
-                      <span className={`text-[13px] font-bold ${isConsumed ? 'text-slate-500' : 'text-slate-900'}`}>
+                      <Typography variant="body-small" color={isConsumed ? 'muted' : 'primary'} className="font-bold">
                         {meal.type}
-                      </span>
-                      <span className="text-[11px] text-slate-400 font-medium">
+                      </Typography>
+                      <Typography variant="caption" color="subtle" className="font-medium">
                         {meal.startTime} – {meal.endTime}
-                      </span>
+                      </Typography>
                     </div>
-                    <p className={`text-[12px] mt-0.5 truncate ${isConsumed ? 'text-slate-400' : 'text-slate-600'}`}>
+                    <Typography variant="caption" color={isConsumed ? 'subtle' : 'muted'} className="mt-0.5 truncate block">
                       {meal.title}
-                    </p>
+                    </Typography>
                   </div>
 
                   {/* Action */}
                   <div className="shrink-0">
                     {isConsumed ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                      <Badge variant="success" size="sm">
                         <CheckCircle2 className="w-3 h-3" />
                         Consumed
-                      </span>
+                      </Badge>
                     ) : isBooked ? (
                       <Link href="/dashboard/student/qr">
-                        <button className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
-                          <QrCode className="w-3.5 h-3.5" />
+                        <Button variant="tertiary" size="sm" leftIcon={<QrCode className="w-3.5 h-3.5" />}>
                           View Pass
-                        </button>
+                        </Button>
                       </Link>
                     ) : (
                       <Link href={`/dashboard/student/book?meal=${meal.type}`}>
-                        <button className="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 px-3 py-1.5 rounded-lg transition-colors">
+                        <Button variant="outline" size="sm" rightIcon={<ArrowRight className="w-3 h-3" />}>
                           Book
-                          <ArrowRight className="w-3 h-3" />
-                        </button>
+                        </Button>
                       </Link>
                     )}
                   </div>
                 </div>
               );
             })}
-          </div>
+          </Card>
         </div>
 
         {/* 5. Info Footer */}
         <div className="space-y-2">
-          <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-[12px] text-slate-600 shadow-sm">
+          <Card className="flex items-center gap-2.5 p-3">
             <Users className="w-4 h-4 text-slate-400 shrink-0" />
-            <span>
-              <span className="font-semibold text-slate-700">Dining hall</span>
+            <Typography variant="caption" color="muted">
+              <Typography as="span" variant="caption" color="secondary" className="font-semibold">Dining hall</Typography>
               {' · '}Low crowd · 28% capacity
-            </span>
-          </div>
-          <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[12px] text-slate-600">
+            </Typography>
+          </Card>
+          <Card variant="muted" className="flex items-start gap-2.5 p-3">
             <Bell className="w-4 h-4 text-slate-400 shrink-0 mt-px" />
-            <p>
-              <span className="font-semibold text-slate-700">Notice:</span>{' '}
+            <Typography variant="caption" color="muted">
+              <Typography as="span" variant="caption" color="secondary" className="font-semibold">Notice:</Typography>{' '}
               Night canteen open until 11:30 PM during end-semester exams.
-            </p>
-          </div>
+            </Typography>
+          </Card>
         </div>
 
       </div>
     </StudentShell>
   );
 }
-
-
-
-

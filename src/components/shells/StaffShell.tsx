@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useClerk } from '@clerk/nextjs';
 import { cn } from '@/lib/utils';
 import { QrCode, History, LogOut, UtensilsCrossed } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
@@ -22,9 +23,10 @@ export const StaffShell: React.FC<StaffShellProps> = ({
 }) => {
   const pathname = usePathname();
   const router = useRouter();
+  const { signOut } = useClerk();
 
-  const handleLogout = () => {
-    router.push('/login');
+  const handleLogout = async () => {
+    await signOut({ redirectUrl: '/login' });
   };
 
   return (

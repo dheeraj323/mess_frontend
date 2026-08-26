@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useSignIn, useSignUp } from '@clerk/nextjs';
+import { useSignIn, useSignUp, useUser, useClerk } from '@clerk/nextjs';
 import { z } from 'zod';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -156,9 +156,65 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
     }
   };
 
-  // Clerk v7 hooks — returns { signIn, errors: clerkErrors, fetchStatus }
+  // Clerk v7 hooks
+  const { isLoaded, isSignedIn, user } = useUser();
+  const { signOut } = useClerk();
   const { signIn } = useSignIn();
   const { signUp } = useSignUp();
+
+  // Redirect authenticated user to dashboard automatically
+  useEffect(() => {
+    if (isLoaded && isSignedIn) {
+      router.replace(dashboardPath);
+    }
+  }, [isLoaded, isSignedIn, router]);
+
+  if (!isLoaded) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="flex flex-col items-center gap-3 text-slate-500 text-xs font-semibold">
+          <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
+          <span>Checking authentication status...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoaded && isSignedIn) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-md text-center max-w-sm w-full space-y-4 animate-in fade-in">
+          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto shadow-xs">
+            <Utensils className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="font-bold text-slate-900 text-lg">You are already signed in</h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Logged in as <span className="font-semibold text-slate-700">{user?.primaryEmailAddress?.emailAddress || user?.fullName || 'Active Session'}</span>
+            </p>
+          </div>
+          <div className="pt-2 flex flex-col sm:flex-row gap-2">
+            <Button
+              variant="outline"
+              size="md"
+              fullWidth
+              onClick={() => signOut({ redirectUrl: '/login' })}
+            >
+              Sign Out
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              fullWidth
+              onClick={() => router.replace(dashboardPath)}
+            >
+              Go to Dashboard
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // ─── Sign In Handler (Clerk v7) ───
   const handleSignInSubmit = async (e: React.FormEvent) => {

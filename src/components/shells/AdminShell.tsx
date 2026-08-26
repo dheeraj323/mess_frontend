@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useClerk } from '@clerk/nextjs';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard,
@@ -38,8 +39,13 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   action,
 }) => {
   const pathname = usePathname();
+  const { signOut } = useClerk();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  const handleSignOut = async () => {
+    await signOut({ redirectUrl: '/login' });
+  };
 
   const navItems = [
     { label: 'Dashboard', href: '/dashboard/admin', icon: LayoutDashboard },
@@ -118,13 +124,13 @@ export const AdminShell: React.FC<AdminShellProps> = ({
           )}
         </div>
         {!sidebarCollapsed && (
-          <Link
-            href="/login"
+          <button
+            onClick={handleSignOut}
             title="Sign Out"
-            className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors shrink-0"
+            className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors shrink-0 cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
-          </Link>
+          </button>
         )}
       </div>
     </>
