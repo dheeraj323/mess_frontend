@@ -78,7 +78,7 @@ export default function StudentDashboardPage() {
             return (
               <Badge
                 key={meal.id}
-                variant={isDone ? 'success' : 'secondary'}
+                variant={isDone ? 'secondary' : 'neutral'}
                 size="sm"
               >
                 {isDone && <Check className="w-2.5 h-2.5" />}
@@ -207,7 +207,7 @@ export default function StudentDashboardPage() {
                   {/* Action */}
                   <div className="shrink-0">
                     {isConsumed ? (
-                      <Badge variant="success" size="sm">
+                      <Badge variant="secondary" size="sm">
                         <CheckCircle2 className="w-3 h-3" />
                         Consumed
                       </Badge>

@@ -52,7 +52,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     { label: 'Bookings', href: '/dashboard/admin/bookings', icon: CalendarCheck },
     { label: 'Students', href: '/dashboard/admin/students', icon: Users },
     { label: 'Payments', href: '/dashboard/admin/payments', icon: CreditCard },
-    { label: 'Meals & Pricing', href: '/dashboard/admin/meals', icon: ChefHat },
+    { label: 'Meal Settings', href: '/dashboard/admin/meal-settings', icon: ChefHat },
     { label: 'Mess Staff', href: '/dashboard/admin/staff', icon: UserCheck },
     { label: 'Token Attempts', href: '/dashboard/admin/token-attempts', icon: QrCode },
     { label: 'Reports', href: '/dashboard/admin/reports', icon: BarChart3 },
