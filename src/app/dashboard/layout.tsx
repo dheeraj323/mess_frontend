@@ -47,7 +47,6 @@ export default function DashboardLayout({
                         createdAt: user.createdAt ? new Date(user.createdAt).getTime() : undefined,
                         updatedAt: user.updatedAt ? new Date(user.updatedAt).getTime() : undefined,
                     };
-                    console.log("payload is ", payload);
                     // Sync with backend and receive verified role & dashboardUrl
                     const { role: assignedRole, dashboardUrl: targetDashboardUrl } = await syncUserWithBackend(payload);
 

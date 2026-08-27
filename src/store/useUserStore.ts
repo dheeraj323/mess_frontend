@@ -4,6 +4,9 @@ export type UserRole = 'admin' | 'staff' | 'student';
 
 export interface UserProfile {
   auth_user_id: string;
+  user_id?: string | number;
+  userId?: string | number;
+  id?: string | number;
   sessionId: string;
   sessionToken: string;
   name: string;
@@ -96,7 +99,6 @@ export const useUserStore = create<UserState>((set) => ({
       }
 
       const result = await response.json();
-      console.log('[Zustand UserStore] Response from backend:', result);
 
       const rawRole =
         result?.role ||
@@ -125,8 +127,20 @@ export const useUserStore = create<UserState>((set) => ({
             ? '/dashboard/staff/scanner'
             : '/dashboard/student');
 
+      const rawUserId =
+        result?.user_id ||
+        result?.userId ||
+        result?.id ||
+        result?.data?.user_id ||
+        result?.data?.userId ||
+        result?.data?.id ||
+        result?.user?.user_id ||
+        result?.user?.id ||
+        result?.data?.user?.user_id ||
+        result?.data?.user?.id;
+
       set({
-        user: { ...payload, role: assignedRole },
+        user: { ...payload, ...(rawUserId ? { user_id: rawUserId, userId: rawUserId, id: rawUserId } : {}), role: assignedRole },
         role: assignedRole,
         dashboardUrl: targetDashboardUrl,
         isSynced: true,
