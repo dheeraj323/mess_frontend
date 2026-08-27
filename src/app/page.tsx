@@ -19,7 +19,6 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Typography } from '@/components/ui/Typography';
 import { Container } from '@/components/ui/Container';
-import { todayMeals } from '@/data/mockData';
 
 function UserAvatarDropdown() {
   const { user } = useUser();
@@ -222,7 +221,12 @@ export default function Home() {
                 </div>
 
                 <div className="space-y-2.5">
-                  {todayMeals.map((meal) => (
+                  {[
+                    { id: 1, type: 'Breakfast', startTime: '07:30 AM', endTime: '09:30 AM', title: 'South Indian Breakfast' },
+                    { id: 2, type: 'Lunch', startTime: '12:30 PM', endTime: '02:30 PM', title: 'North Indian Deluxe Thali' },
+                    { id: 3, type: 'Snack', startTime: '05:00 PM', endTime: '06:30 PM', title: 'Evening Refreshment' },
+                    { id: 4, type: 'Dinner', startTime: '07:30 PM', endTime: '09:30 PM', title: 'Royal Dinner Feast' },
+                  ].map((meal) => (
                     <div
                       key={meal.id}
                       className="p-3 bg-white border border-slate-200 rounded-lg flex items-center justify-between gap-3 text-xs shadow-xs"
@@ -238,12 +242,9 @@ export default function Home() {
                           </Typography>
                         </div>
                         <Typography variant="caption" color="muted" className="mt-0.5 truncate max-w-[200px] block">
-                          {meal.menuItems.slice(0, 2).join(', ')}
+                          {meal.title}
                         </Typography>
                       </div>
-                      <Typography variant="h6" color="primary" className="font-bold shrink-0">
-                        ₹{meal.price}
-                      </Typography>
                     </div>
                   ))}
                 </div>

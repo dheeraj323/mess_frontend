@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AdminShell } from '@/components/shells/AdminShell';
 import { Card } from '@/components/ui/Card';
 import { KpiCard } from '@/components/ui/KpiCard';
@@ -9,21 +9,69 @@ import { Badge } from '@/components/ui/Badge';
 import { Search } from '@/components/ui/Search';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
-import { mockPayments } from '@/data/mockData';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { CheckCircle2, AlertTriangle, RefreshCw, CreditCard, Download } from 'lucide-react';
 
+export interface PaymentRecord {
+  id: string | number;
+  transactionId?: string;
+  gatewayPaymentId?: string;
+  studentName?: string;
+  rollNumber?: string;
+  purpose?: string;
+  paymentMethod?: string;
+  timestamp?: string;
+  created_at?: string;
+  amount: number | string;
+  status: string;
+}
+
 export default function AdminPaymentsPage() {
+  const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
-  const filtered = mockPayments.filter((p) => {
+  useEffect(() => {
+    async function fetchPayments() {
+      setIsLoading(true);
+      try {
+        const baseUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+        const response = await fetch(`${baseUrl}/admin/payments/`, {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' },
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          const list = Array.isArray(data) ? data : data?.data || data?.payments || [];
+          setPayments(list);
+        } else {
+          setPayments([]);
+        }
+      } catch (err) {
+        console.warn('[AdminPaymentsPage] Error loading payments from backend:', err);
+        setPayments([]);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchPayments();
+  }, []);
+
+  const filtered = payments.filter((p) => {
+    const txnId = p.transactionId || p.gatewayPaymentId || String(p.id);
     const matchesSearch =
-      p.transactionId.toLowerCase().includes(search.toLowerCase()) ||
-      p.studentName.toLowerCase().includes(search.toLowerCase()) ||
-      p.rollNumber.toLowerCase().includes(search.toLowerCase());
+      txnId.toLowerCase().includes(search.toLowerCase()) ||
+      (p.studentName && p.studentName.toLowerCase().includes(search.toLowerCase())) ||
+      (p.rollNumber && p.rollNumber.toLowerCase().includes(search.toLowerCase()));
     const matchesStatus = statusFilter === 'ALL' || p.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
+
+  const totalSuccessAmount = payments
+    .filter((p) => p.status === 'Completed' || p.status === 'SUCCESS' || p.status === 'Paid')
+    .reduce((sum, p) => sum + Number(p.amount || 0), 0);
 
   return (
     <AdminShell
@@ -33,9 +81,9 @@ export default function AdminPaymentsPage() {
       {/* KPI Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
-          title="Successful Payments"
-          value="₹78,500"
-          subtitle="98.2% completion rate"
+          title="Successful Revenue"
+          value={`₹${totalSuccessAmount.toFixed(2)}`}
+          subtitle={`${payments.length} total transaction(s)`}
           icon={<CheckCircle2 className="w-5 h-5 text-emerald-600" />}
           variant="secondary"
         />
@@ -47,14 +95,14 @@ export default function AdminPaymentsPage() {
         />
         <KpiCard
           title="Failed Payments"
-          value="₹150.00"
-          subtitle="2 user bank timeouts"
+          value="₹0.00"
+          subtitle="0 user bank timeouts"
           icon={<AlertTriangle className="w-5 h-5 text-red-600" />}
         />
         <KpiCard
           title="Refunded Payments"
-          value="₹350.00"
-          subtitle="Cancelled before cut-off"
+          value="₹0.00"
+          subtitle="0 cancellations"
           icon={<RefreshCw className="w-5 h-5 text-amber-600" />}
           variant="warning"
         />
@@ -90,39 +138,53 @@ export default function AdminPaymentsPage() {
           </div>
         </div>
 
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Transaction Ref</TableHead>
-              <TableHead>Student</TableHead>
-              <TableHead>Purpose</TableHead>
-              <TableHead>Method</TableHead>
-              <TableHead>Timestamp</TableHead>
-              <TableHead>Amount</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtered.map((p) => (
-              <TableRow key={p.id}>
-                <TableCell className="font-mono text-xs font-semibold text-blue-700">
-                  {p.transactionId}
-                </TableCell>
-                <TableCell>
-                  <div className="font-semibold text-gray-900">{p.studentName}</div>
-                  <div className="text-xs text-gray-500 font-mono">{p.rollNumber}</div>
-                </TableCell>
-                <TableCell className="text-xs font-semibold text-gray-900">{p.purpose}</TableCell>
-                <TableCell className="text-xs text-gray-600">{p.paymentMethod}</TableCell>
-                <TableCell className="text-xs text-gray-600 font-mono">{p.timestamp}</TableCell>
-                <TableCell className="font-semibold text-emerald-700">₹{p.amount}.00</TableCell>
-                <TableCell>
-                  <Badge variant="secondary">{p.status}</Badge>
-                </TableCell>
+        {isLoading ? (
+          <div className="p-8 text-center text-xs text-slate-500">Loading payment ledger...</div>
+        ) : filtered.length > 0 ? (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Transaction Ref</TableHead>
+                <TableHead>Student</TableHead>
+                <TableHead>Purpose</TableHead>
+                <TableHead>Method</TableHead>
+                <TableHead>Timestamp</TableHead>
+                <TableHead>Amount</TableHead>
+                <TableHead>Status</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((p) => (
+                <TableRow key={p.id}>
+                  <TableCell className="font-mono text-xs font-semibold text-blue-700">
+                    {p.transactionId || p.gatewayPaymentId || `#${p.id}`}
+                  </TableCell>
+                  <TableCell>
+                    <div className="font-semibold text-gray-900">{p.studentName || 'Student'}</div>
+                    <div className="text-xs text-gray-500 font-mono">{p.rollNumber || 'N/A'}</div>
+                  </TableCell>
+                  <TableCell className="text-xs font-semibold text-gray-900">{p.purpose || 'Meal Booking Pass'}</TableCell>
+                  <TableCell className="text-xs text-gray-600">{p.paymentMethod || 'Razorpay UPI'}</TableCell>
+                  <TableCell className="text-xs text-gray-600 font-mono">{p.timestamp || p.created_at || 'Just now'}</TableCell>
+                  <TableCell className="font-semibold text-emerald-700">₹{p.amount}</TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">{p.status}</Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <EmptyState
+            icon={<CreditCard className="w-10 h-10 text-gray-400" />}
+            title="No Payment Records Found"
+            description={
+              search
+                ? `No transactions match "${search}".`
+                : 'No payment ledger records are currently available from the backend.'
+            }
+          />
+        )}
       </Card>
     </AdminShell>
   );

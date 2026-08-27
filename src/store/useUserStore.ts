@@ -138,7 +138,7 @@ export const useUserStore = create<UserState>((set) => ({
         result?.user?.id ||
         result?.data?.user?.user_id ||
         result?.data?.user?.id;
-
+       console.log(rawUserId,"raw user id ")
       set({
         user: { ...payload, ...(rawUserId ? { user_id: rawUserId, userId: rawUserId, id: rawUserId } : {}), role: assignedRole },
         role: assignedRole,

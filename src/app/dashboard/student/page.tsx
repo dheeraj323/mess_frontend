@@ -9,7 +9,6 @@ import { Badge } from '@/components/ui/Badge';
 import { Typography } from '@/components/ui/Typography';
 import { Card, CardContent } from '@/components/ui/Card';
 import { useUserStore } from '@/store/useUserStore';
-import { currentStudent } from '@/data/mockData';
 import {
   getAllMealSettings,
   fetchAllActiveMealStatuses,
@@ -38,7 +37,7 @@ import {
 export default function StudentDashboardPage() {
   const router = useRouter();
   const { user } = useUserStore();
-  const currentUserId = user?.user_id || user?.userId || user?.id || user?.auth_user_id || '15';
+  const currentUserId = user?.user_id || user?.userId;
 
   const [activeMeals, setActiveMeals] = useState<MealSetting[]>([]);
   const [isLoadingMeals, setIsLoadingMeals] = useState<boolean>(true);
@@ -73,7 +72,7 @@ export default function StudentDashboardPage() {
 
       if (filteredActiveMeals.length > 0) {
         // Step 3: For every active meal returned, call GET /user/meal-bookings/status in parallel via Promise.all
-        const statuses = await fetchAllActiveMealStatuses(currentUserId, filteredActiveMeals);
+        const statuses = await fetchAllActiveMealStatuses(String(currentUserId), filteredActiveMeals);
         setStatusMap(statuses);
       }
 
@@ -97,7 +96,7 @@ export default function StudentDashboardPage() {
 
     setLoadingStatuses((prev) => ({ ...prev, [id]: true }));
 
-    const res = await checkMealBookingStatus(currentUserId, id, mealDate);
+    const res = await checkMealBookingStatus(String(currentUserId), id, mealDate);
 
     setStatusMap((prev) => ({ ...prev, [id]: res }));
     setLoadingStatuses((prev) => ({ ...prev, [id]: false }));
@@ -121,7 +120,7 @@ export default function StudentDashboardPage() {
               Welcome back
             </Typography>
             <Typography variant="h2" color="primary" className="tracking-tight text-2xl font-black">
-              {user?.name || currentStudent.name}
+              {user?.name || 'Student'}
             </Typography>
           </div>
           <div className="text-right">
