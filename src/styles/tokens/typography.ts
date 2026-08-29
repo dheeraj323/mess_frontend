@@ -5,7 +5,7 @@
 
 export const typography = {
   fontFamily: {
-    sans: "'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    sans: "Roboto, Arial, sans-serif",
     mono: "'JetBrains Mono', monospace",
   },
   fontSize: {
