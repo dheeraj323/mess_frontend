@@ -36,8 +36,8 @@ import {
 
 export default function StudentDashboardPage() {
   const router = useRouter();
-  const { user } = useUserStore();
-  const currentUserId = user?.user_id || user?.userId;
+  const { user, isSynced, isLoading: isUserLoading } = useUserStore();
+  const currentUserId = user?.user_id || user?.userId || user?.id;
 
   const [activeMeals, setActiveMeals] = useState<MealSetting[]>([]);
   const [isLoadingMeals, setIsLoadingMeals] = useState<boolean>(true);
@@ -60,7 +60,7 @@ export default function StudentDashboardPage() {
       // Step 2: Filter meals that are currently available for booking (booking_start_at <= Current Time <= booking_end_at)
       const filteredActiveMeals = fetchedSettings.filter((m) => isMealActive(m, now));
       setActiveMeals(filteredActiveMeals);
-      console.log(filteredActiveMeals)
+
       // Set initial loading state for status calls
       const initialLoadingState: Record<string | number, boolean> = {};
       filteredActiveMeals.forEach((m) => {
@@ -71,6 +71,27 @@ export default function StudentDashboardPage() {
       setIsLoadingMeals(false);
 
       if (filteredActiveMeals.length > 0) {
+        if (!currentUserId) {
+          // Wait for user store sync to provide backend userId before querying status
+          if (!isSynced || isUserLoading) {
+            return;
+          }
+          const missingUserStatuses: Record<string | number, BookingStatusResult> = {};
+          filteredActiveMeals.forEach((m) => {
+            const id = m.meal_id ?? m.mealId ?? m.id ?? 0;
+            missingUserStatuses[id] = {
+              mealId: id,
+              success: false,
+              isBooked: false,
+              booking: null,
+              error: 'Unable to identify student account. Please refresh or sign in again.',
+            };
+          });
+          setStatusMap(missingUserStatuses);
+          setLoadingStatuses({});
+          return;
+        }
+
         // Step 3: For every active meal returned, call GET /user/meal-bookings/status in parallel via Promise.all
         const statuses = await fetchAllActiveMealStatuses(String(currentUserId), filteredActiveMeals);
         setStatusMap(statuses);
@@ -83,7 +104,7 @@ export default function StudentDashboardPage() {
       setIsLoadingMeals(false);
       setLoadingStatuses({});
     }
-  }, [currentUserId]);
+  }, [currentUserId, isSynced, isUserLoading]);
 
   useEffect(() => {
     loadDashboardData();
@@ -92,6 +113,21 @@ export default function StudentDashboardPage() {
   // Handle Retry button click for an individual meal card
   const handleRetryCardStatus = async (meal: MealSetting) => {
     const id = meal.meal_id ?? meal.mealId ?? meal.id ?? 0;
+
+    if (!currentUserId) {
+      setStatusMap((prev) => ({
+        ...prev,
+        [id]: {
+          mealId: id,
+          success: false,
+          isBooked: false,
+          booking: null,
+          error: 'Unable to identify student account. Please refresh or sign in again.',
+        },
+      }));
+      return;
+    }
+
     const mealDate = getMealDateFormatted(meal);
 
     setLoadingStatuses((prev) => ({ ...prev, [id]: true }));
@@ -295,17 +331,17 @@ export default function StudentDashboardPage() {
                       {/* Status & CTA Area */}
                       <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
                         {/* Loading status skeleton for this card */}
-                        {isStatusLoading ? (
+                        {isStatusLoading || !statusResult ? (
                           <div className="w-full flex items-center justify-between">
                             <div className="h-4 bg-slate-200 rounded animate-pulse w-1/3" />
                             <div className="h-9 bg-slate-200 rounded-lg animate-pulse w-28" />
                           </div>
-                        ) : statusResult?.error ? (
+                        ) : statusResult.error || !statusResult.success ? (
                           /* Error State for this card status */
                           <div className="w-full flex items-center justify-between gap-2 p-2.5 bg-red-50 border border-red-200 rounded-xl">
                             <div className="flex items-center gap-1.5 text-red-600 text-xs font-medium min-w-0">
                               <AlertTriangle className="w-4 h-4 shrink-0" />
-                              <span className="truncate">Unable to determine booking status.</span>
+                              <span className="truncate">{statusResult.error || 'Unable to determine booking status.'}</span>
                             </div>
                             <Button
                               size="sm"
@@ -316,29 +352,58 @@ export default function StudentDashboardPage() {
                               Retry
                             </Button>
                           </div>
-                        ) : statusResult?.isBooked ? (
+                        ) : statusResult.isBooked ? (
                           /* If Meal Is Already Booked */
-                          <>
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-xs font-bold text-slate-500">Status:</span>
-                              <Badge variant="secondary" size="md" className="font-bold">
-                                <CheckCircle2 className="w-3.5 h-3.5 mr-1 inline" />
-                                Booked
-                              </Badge>
-                            </div>
-                            <Link
-                              href={`/dashboard/student/booking-details?mealBookingId=${statusResult.booking?.bookingId || statusResult.booking?.booking_id || statusResult.booking?.id || 'bk_101'}&mealId=${id}`}
-                            >
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                leftIcon={<Eye className="w-3.5 h-3.5 text-blue-600" />}
-                                className="border-blue-200 text-blue-700 hover:bg-blue-50 font-bold"
-                              >
-                                See Details
-                              </Button>
-                            </Link>
-                          </>
+                          (() => {
+                            const tokenStatus = String(
+                              statusResult.booking?.tokenStatus ||
+                                statusResult.booking?.token_status ||
+                                'unused'
+                            ).toLowerCase();
+                            const bookingId =
+                              statusResult.booking?.mealBookingId ??
+                              statusResult.booking?.meal_booking_id ??
+                              statusResult.booking?.bookingId ??
+                              statusResult.booking?.booking_id ??
+                              statusResult.booking?.id ??
+                              '';
+                            const badgeLabel =
+                              tokenStatus === 'used'
+                                ? 'Booked • Used'
+                                : tokenStatus === 'expired'
+                                  ? 'Booked • Expired'
+                                  : 'Booked';
+                            const badgeClasses =
+                              tokenStatus === 'expired'
+                                ? 'bg-red-50 text-red-700 border-red-200'
+                                : tokenStatus === 'used'
+                                  ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+
+                            return (
+                              <>
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-xs font-bold text-slate-500">Status:</span>
+                                  <Badge variant="outline" size="md" className={`font-bold ${badgeClasses}`}>
+                                    <CheckCircle2 className="w-3.5 h-3.5 mr-1 inline" />
+                                    {badgeLabel}
+                                  </Badge>
+                                </div>
+                                <Link
+                                  href={`/dashboard/student/booking-details?mealBookingId=${bookingId}&mealId=${id}`}
+                                >
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    leftIcon={<Eye className="w-3.5 h-3.5 text-blue-600" />}
+                                    className="border-blue-200 text-blue-700 hover:bg-blue-50 font-bold"
+                                  >
+                                    See Details
+                                  </Button>
+                                </Link>
+                              </>
+                            );
+                          })()
                         ) : (
                           /* If Meal Is Not Booked */
                           <>

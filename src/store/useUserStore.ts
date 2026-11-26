@@ -70,7 +70,7 @@ export const useUserStore = create<UserState>((set) => ({
         ? '/dashboard/admin'
         : fallbackRole === 'staff'
           ? '/dashboard/staff/scanner'
-          : '/dashboard/admin';
+          : '/dashboard/student';
 
     try {
       const baseUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
@@ -99,6 +99,20 @@ export const useUserStore = create<UserState>((set) => ({
       }
 
       const result = await response.json();
+
+      if (result?.status && Number(result.status) >= 400) {
+        const errorMsg = result?.message || `Server error: ${result.status}`;
+        console.warn('[Zustand UserStore] Sync notice (error payload):', errorMsg);
+        set({
+          user: { ...payload, role: fallbackRole },
+          role: fallbackRole,
+          dashboardUrl: fallbackDashboardUrl,
+          error: errorMsg,
+          isLoading: false,
+          isSynced: true,
+        });
+        return { success: false, role: fallbackRole, dashboardUrl: fallbackDashboardUrl };
+      }
 
       const rawRole =
         result?.role ||

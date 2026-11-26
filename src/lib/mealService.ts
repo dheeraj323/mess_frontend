@@ -22,6 +22,8 @@ export interface MealSetting {
 }
 
 export interface BookingInfo {
+  mealBookingId?: string | number;
+  meal_booking_id?: string | number;
   booking_id?: string | number;
   bookingId?: string | number;
   id?: string | number;
@@ -34,12 +36,20 @@ export interface BookingInfo {
   mealType?: string;
   meal_type?: string;
   mealDate?: string;
+  activeMealDate?: string;
+  active_meal_date?: string;
   date?: string;
   status?: string;
+  tokenStatus?: 'unused' | 'used' | 'expired' | string;
+  token_status?: string;
   qrToken?: string;
+  tokenHash?: string;
+  tokenQr?: string;
   amountPaid?: number | string;
   bookedAt?: string;
+  createdAt?: string;
   created_at?: string;
+  paymentId?: string | number;
   paymentStatus?: string;
 }
 
@@ -124,13 +134,20 @@ export function getMealDateFormatted(meal: MealSetting): string {
   if (meal.meal_date) return meal.meal_date;
   if (meal.mealDate) return meal.mealDate;
 
-  const startStr = meal.booking_start_at || meal.bookingStartAt || meal.meal_start_at || meal.mealStartAt;
-  const parsed = parseDateTime(startStr);
-  if (parsed) {
-    const year = parsed.getFullYear();
-    const month = String(parsed.getMonth() + 1).padStart(2, '0');
-    const day = String(parsed.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+  // Match backend payments.services.ts: activeMealDate uses mealStartAt first, then bookingStartAt
+  const startStr = meal.meal_start_at || meal.mealStartAt || meal.booking_start_at || meal.bookingStartAt;
+  if (startStr) {
+    const trimmed = String(startStr).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+      return trimmed.slice(0, 10);
+    }
+    const parsed = parseDateTime(trimmed);
+    if (parsed) {
+      const year = parsed.getFullYear();
+      const month = String(parsed.getMonth() + 1).padStart(2, '0');
+      const day = String(parsed.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
   }
 
   const today = new Date();
@@ -157,8 +174,8 @@ export async function getAllMealSettings(): Promise<MealSetting[]> {
   const data = await response.json();
   const list = Array.isArray(data)
     ? data
-    : data?.data
-  return list;
+    : data?.data || data?.meal_settings || data?.settings || [];
+  return Array.isArray(list) ? list : [];
 }
 
 /**
@@ -189,8 +206,19 @@ export async function checkMealBookingStatus(
   mealId: string | number,
   mealDate: string
 ): Promise<BookingStatusResult> {
+  const numericUserId = Number(userId);
+  if (!userId || isNaN(numericUserId) || numericUserId <= 0) {
+    return {
+      mealId,
+      success: false,
+      isBooked: false,
+      booking: null,
+      error: 'Unable to identify student account. Please refresh or sign in again.',
+    };
+  }
+
   const params = new URLSearchParams({
-    userId: String(userId),
+    userId: String(numericUserId),
     mealId: String(mealId),
     mealDate: String(mealDate),
   });
@@ -203,11 +231,11 @@ export async function checkMealBookingStatus(
       headers: { 'Content-Type': 'application/json' },
     });
 
-    if (!response.ok) {
-      throw new Error(`Server returned HTTP ${response.status}`);
-    }
+    const data = await response.json().catch(() => null);
 
-    const data = await response.json();
+    if (!response.ok || data?.success === false) {
+      throw new Error(data?.message || `Server returned HTTP ${response.status}`);
+    }
 
     return {
       mealId,
