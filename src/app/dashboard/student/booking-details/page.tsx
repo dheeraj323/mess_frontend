@@ -17,10 +17,10 @@ import {
   formatDisplayDateTime,
   formatTimeDisplay,
 } from '@/lib/mealService';
+import QRCode from 'react-qr-code';
 import {
   Calendar,
   Clock,
-  QrCode,
   ArrowLeft,
   MapPin,
   CheckCircle2,
@@ -129,9 +129,13 @@ function BookingDetailsContent() {
               </span>
 
               {/* QR Box Visual */}
-              <div className="mx-auto w-40 h-40 bg-white border-2 border-slate-900 rounded-xl p-3 shadow-inner flex flex-col items-center justify-center relative">
-                <QrCode className="w-32 h-32 text-slate-900" />
-                <div className="absolute inset-0 bg-blue-500/5 rounded-xl pointer-events-none" />
+              <div className="mx-auto w-44 h-44 bg-white border-2 border-slate-900 rounded-xl p-3 shadow-inner flex flex-col items-center justify-center relative">
+                <QRCode
+                  value={qrToken}
+                  size={148}
+                  style={{ height: 'auto', maxWidth: '100%', width: '148px' }}
+                  viewBox="0 0 256 256"
+                />
               </div>
 
               <div className="inline-block px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-lg">

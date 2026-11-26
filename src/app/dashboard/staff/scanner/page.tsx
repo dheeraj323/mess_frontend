@@ -2,13 +2,10 @@
 
 import React, { useState } from 'react';
 import { StaffShell } from '@/components/shells/StaffShell';
-import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
-import { Avatar } from '@/components/ui/Avatar';
-import { currentStudent } from '@/data/mockData';
 import {
   QrCode,
   Zap,
@@ -17,16 +14,14 @@ import {
   XCircle,
   Loader2,
   ShieldCheck,
-  CameraOff,
   WifiOff,
   KeyRound,
 } from 'lucide-react';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+
 export type CameraState =
-  | 'loading'
   | 'ready'
-  | 'permission_denied'
-  | 'qr_detected'
   | 'verifying'
   | 'network_error';
 
@@ -34,104 +29,136 @@ export type InvalidReason =
   | 'already_used'
   | 'expired'
   | 'wrong_date'
-  | 'wrong_meal'
   | 'payment_unsuccessful'
-  | 'booking_cancelled'
   | 'invalid_token';
+
+interface VerifiedStudent {
+  userId: number;
+  name: string | null;
+  rollNumber: string | null;
+  phoneNumber: string | null;
+}
+
+interface VerifiedBooking {
+  mealBookingId: number;
+  bookingRef: string;
+  mealType: string | null;
+  mealStartAt: string | null;
+  mealEndAt: string | null;
+  activeMealDate: string;
+}
 
 export default function StaffScannerPage() {
   const [cameraState, setCameraState] = useState<CameraState>('ready');
   const [flashlightOn, setFlashlightOn] = useState(false);
   const [manualCode, setManualCode] = useState('');
 
-  // Result Modal State
+  // Result modal state
   const [resultModalOpen, setResultModalOpen] = useState(false);
   const [scanResultType, setScanResultType] = useState<'valid' | 'invalid'>('valid');
-  const [invalidReason, setInvalidReason] = useState<InvalidReason>('already_used');
-
-  const triggerMockScan = (type: 'valid' | 'invalid', reason?: InvalidReason) => {
-    setCameraState('qr_detected');
-    setTimeout(() => {
-      setCameraState('verifying');
-      setTimeout(() => {
-        setScanResultType(type);
-        if (reason) setInvalidReason(reason);
-        setResultModalOpen(true);
-        setCameraState('ready');
-      }, 400);
-    }, 300);
-  };
-
-  const handleManualVerify = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!manualCode.trim()) return;
-    triggerMockScan('valid');
-  };
+  const [invalidReason, setInvalidReason] = useState<InvalidReason>('invalid_token');
+  const [verifiedStudent, setVerifiedStudent] = useState<VerifiedStudent | null>(null);
+  const [verifiedBooking, setVerifiedBooking] = useState<VerifiedBooking | null>(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
 
   const invalidDetails: Record<
     InvalidReason,
-    { title: string; subtitle: string; explanation: string; tag: string }
+    { title: string; explanation: string; tag: string }
   > = {
     already_used: {
       title: 'Pass Already Consumed',
-      subtitle: 'Duplicate Entry Attempt',
-      explanation: 'This single-use meal pass was already validated today at 08:14 AM on Station A.',
+      explanation: 'This single-use meal pass was already validated today.',
       tag: 'ALREADY USED',
     },
     expired: {
       title: 'Meal Session Expired',
-      subtitle: 'Session Time Passed',
-      explanation: 'Breakfast session ended at 09:30 AM. Pass is no longer valid for entry.',
+      explanation: 'The meal serving window has ended. This pass is no longer valid.',
       tag: 'EXPIRED',
     },
     wrong_date: {
       title: 'Pass Date Mismatch',
-      subtitle: 'Advance Booking',
-      explanation: 'This pass is booked for tomorrow (26 Aug 2026). Cannot be used today.',
+      explanation: 'This pass is booked for a different date and cannot be used today.',
       tag: 'WRONG DATE',
-    },
-    wrong_meal: {
-      title: 'Meal Session Mismatch',
-      subtitle: 'Incorrect Meal Session',
-      explanation: 'Pass is issued for Dinner. Current active mess session is Lunch.',
-      tag: 'WRONG MEAL',
     },
     payment_unsuccessful: {
       title: 'Payment Pending / Failed',
-      subtitle: 'Unpaid Booking',
-      explanation: 'Student transaction is marked as Pending or Failed in Mess Database.',
+      explanation: 'The student\'s transaction is marked as Pending or Failed in Mess Database.',
       tag: 'UNPAID',
-    },
-    booking_cancelled: {
-      title: 'Booking Cancelled',
-      subtitle: 'Cancelled Pass',
-      explanation: 'Student cancelled this booking prior to session cut-off. Refunded.',
-      tag: 'CANCELLED',
     },
     invalid_token: {
       title: 'Invalid QR Signature',
-      subtitle: 'Corrupted / Fake Pass',
-      explanation: 'QR Code signature could not be verified by campus cryptography server.',
+      explanation: 'QR Code could not be verified. The token does not exist in the system.',
       tag: 'INVALID SIGNATURE',
     },
+  };
+
+  const handleManualVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const tokenHash = manualCode.trim();
+    if (!tokenHash) return;
+    await verifyToken(tokenHash);
+  };
+
+  const verifyToken = async (tokenHash: string) => {
+    setCameraState('verifying');
+    setVerifyError(null);
+    setVerifiedStudent(null);
+    setVerifiedBooking(null);
+
+    try {
+      const res = await fetch(`${API_URL}/user/meal-bookings/verify-token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tokenHash }),
+      });
+
+      const data = await res.json();
+      setCameraState('ready');
+
+      if (!res.ok || !data.success) {
+        setVerifyError(data.message || 'Verification failed');
+        setScanResultType('invalid');
+        setInvalidReason('invalid_token');
+        setResultModalOpen(true);
+        return;
+      }
+
+      if (data.valid) {
+        setScanResultType('valid');
+        setVerifiedStudent(data.student || null);
+        setVerifiedBooking(data.booking || null);
+      } else {
+        setScanResultType('invalid');
+        const reason = (data.reason as InvalidReason) || 'invalid_token';
+        setInvalidReason(reason);
+      }
+
+      setResultModalOpen(true);
+    } catch (err: any) {
+      setCameraState('network_error');
+      setVerifyError(err.message || 'Network error');
+    }
+  };
+
+  const formatMealLabel = (booking: VerifiedBooking | null) => {
+    if (!booking) return 'Meal';
+    const type = booking.mealType || 'Meal';
+    return type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
   };
 
   return (
     <StaffShell title="Gate Terminal A" subtitle="Visvesvaraya Mess · Gate 1 Entry">
       <div className="space-y-6 pb-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-          {/* Left Column: Camera Viewport */}
+          {/* Left Column: Viewfinder area */}
           <div className="bg-white text-slate-900 p-5 border border-slate-200 shadow-sm rounded-xl text-center space-y-4">
             {/* Viewfinder Header */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 bg-emerald-500 rounded-full" />
+                <span className={`w-2 h-2 rounded-full ${cameraState === 'verifying' ? 'bg-amber-400 animate-pulse' : cameraState === 'network_error' ? 'bg-red-500' : 'bg-emerald-500'}`} />
                 <span className="text-xs font-bold tracking-wider text-slate-700 uppercase">
-                  {cameraState === 'ready' && 'CAMERA SCANNER ACTIVE'}
-                  {cameraState === 'loading' && 'INITIALIZING...'}
-                  {cameraState === 'permission_denied' && 'ACCESS BLOCKED'}
-                  {cameraState === 'qr_detected' && 'QR CODE DETECTED'}
-                  {cameraState === 'verifying' && 'VERIFYING SIGNATURE...'}
+                  {cameraState === 'ready' && 'MANUAL ENTRY READY'}
+                  {cameraState === 'verifying' && 'VERIFYING TOKEN...'}
                   {cameraState === 'network_error' && 'CONNECTION ERROR'}
                 </span>
               </div>
@@ -150,34 +177,12 @@ export default function StaffScannerPage() {
             <div className="relative w-56 h-56 sm:w-64 sm:h-64 mx-auto border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center bg-slate-50 overflow-hidden">
               {flashlightOn && <div className="absolute inset-0 bg-yellow-400/20 pointer-events-none" />}
 
-              {cameraState === 'loading' && (
-                <div className="space-y-2 text-center">
-                  <Loader2 className="w-6 h-6 text-emerald-600 animate-spin mx-auto" />
-                  <p className="text-xs text-slate-500">Connecting sensor...</p>
-                </div>
-              )}
-
               {cameraState === 'ready' && (
                 <div className="text-center space-y-3">
                   <QrCode className="w-16 h-16 text-slate-400 mx-auto" />
-                  <p className="text-xs text-slate-500 font-medium">
-                    Align student QR pass inside frame
+                  <p className="text-xs text-slate-500 font-medium px-4">
+                    Enter the token hash from the student&apos;s QR pass below
                   </p>
-                </div>
-              )}
-
-              {cameraState === 'permission_denied' && (
-                <div className="space-y-2 text-center p-4">
-                  <CameraOff className="w-8 h-8 text-red-500 mx-auto" />
-                  <p className="text-xs font-bold text-slate-900">Camera Access Denied</p>
-                  <p className="text-[11px] text-slate-500">Allow camera permission in browser.</p>
-                </div>
-              )}
-
-              {cameraState === 'qr_detected' && (
-                <div className="space-y-2 text-center">
-                  <ShieldCheck className="w-10 h-10 text-emerald-600 mx-auto" />
-                  <p className="text-xs font-bold text-emerald-600">QR Code Detected</p>
                 </div>
               )}
 
@@ -185,6 +190,7 @@ export default function StaffScannerPage() {
                 <div className="space-y-2 text-center">
                   <Loader2 className="w-8 h-8 text-emerald-600 animate-spin mx-auto" />
                   <p className="text-xs font-bold text-slate-900">Verifying Token...</p>
+                  <p className="text-[11px] text-slate-500">Checking campus database</p>
                 </div>
               )}
 
@@ -193,7 +199,7 @@ export default function StaffScannerPage() {
                   <WifiOff className="w-8 h-8 text-red-500 mx-auto" />
                   <p className="text-xs font-bold text-slate-900">Gateway Timeout</p>
                   <Button size="sm" variant="danger" onClick={() => setCameraState('ready')}>
-                    Retry Link
+                    Retry
                   </Button>
                 </div>
               )}
@@ -201,95 +207,70 @@ export default function StaffScannerPage() {
 
             <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
               <span>Turnstile: Station A</span>
-              <span className="font-mono text-emerald-700 font-semibold">120 scans/hr</span>
+              <span className="font-mono text-emerald-700 font-semibold">Gate Terminal</span>
             </div>
           </div>
 
-          {/* Right Column: Manual Lookup & Simulation Controls */}
+          {/* Right Column: Manual Code Input */}
           <div className="space-y-4">
-            {/* Manual Code Input */}
             <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-xl space-y-2.5 text-left">
               <div className="flex items-center gap-2 text-slate-900">
                 <KeyRound className="w-4 h-4 text-slate-500" />
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Manual Code Lookup
+                  Manual Token Verification
                 </h4>
               </div>
+              <p className="text-[11px] text-slate-500">
+                Enter the full token hash from the student&apos;s QR page or ask them to copy it.
+              </p>
               <form onSubmit={handleManualVerify} className="flex gap-2">
                 <Input
-                  placeholder="Enter Code (e.g. QR-LUNCH-882194)"
+                  placeholder="Paste token hash here..."
                   value={manualCode}
                   onChange={(e) => setManualCode(e.target.value)}
-                  className="font-mono text-xs uppercase bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus:border-emerald-500"
+                  className="font-mono text-xs bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus:border-emerald-500"
                 />
-                <Button type="submit" variant="secondary" size="md">
-                  Verify
-                </Button>
-              </form>
-            </div>
-
-            {/* Test Triggers */}
-            <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-xl space-y-3 text-left">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Gate Simulation Triggers
-                </h4>
-                <Badge variant="outline" size="sm">
-                  Test Mode
-                </Badge>
-              </div>
-
-              <div className="space-y-2.5">
                 <Button
-                  fullWidth
+                  type="submit"
                   variant="secondary"
                   size="md"
-                  leftIcon={<CheckCircle2 className="w-4 h-4 text-emerald-600" />}
-                  onClick={() => triggerMockScan('valid')}
+                  disabled={cameraState === 'verifying' || !manualCode.trim()}
                 >
-                  Simulate VALID Pass (Admit Student)
+                  {cameraState === 'verifying' ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    'Verify'
+                  )}
                 </Button>
+              </form>
+              {verifyError && (
+                <p className="text-xs text-red-600 font-medium">{verifyError}</p>
+              )}
+            </div>
 
-                <div className="pt-2 border-t border-slate-100">
-                  <span className="text-[11px] font-semibold text-red-600 block mb-2">
-                    Simulate DENIED Reasons:
-                  </span>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {(
-                      [
-                        'already_used',
-                        'expired',
-                        'wrong_date',
-                        'wrong_meal',
-                        'payment_unsuccessful',
-                        'booking_cancelled',
-                        'invalid_token',
-                      ] as InvalidReason[]
-                    ).map((r) => (
-                      <button
-                        key={r}
-                        onClick={() => triggerMockScan('invalid', r)}
-                        className="p-2 text-left bg-slate-50 border border-slate-200 hover:border-red-300 hover:bg-red-50 rounded-lg text-xs font-semibold text-red-600 transition-colors capitalize cursor-pointer"
-                      >
-                        {r.replace('_', ' ')}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+            {/* Info box */}
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-left">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  How to Verify
+                </h4>
               </div>
+              <ol className="text-[11px] text-slate-600 space-y-1 list-decimal list-inside">
+                <li>Ask the student to open their <strong>QR Pass</strong> page</li>
+                <li>Have them tap the <strong>copy</strong> button on their token</li>
+                <li>Paste the token hash in the field above and tap <strong>Verify</strong></li>
+                <li>Green result = admit. Red result = deny entry.</li>
+              </ol>
             </div>
           </div>
         </div>
       </div>
 
-      {/* RESULT MODAL (VALID / INVALID) */}
-      <Modal
-        isOpen={resultModalOpen}
-        onClose={() => setResultModalOpen(false)}
-        maxWidth="md"
-      >
+      {/* RESULT MODAL */}
+      <Modal isOpen={resultModalOpen} onClose={() => setResultModalOpen(false)} maxWidth="md">
         {scanResultType === 'valid' ? (
-          /* VALID RESULT VIEW (ACCESS GRANTED) */
+          /* VALID — ACCESS GRANTED */
           <div className="text-center space-y-4 py-2">
             <div className="w-14 h-14 bg-emerald-600 text-white rounded-full flex items-center justify-center mx-auto shadow-xs">
               <CheckCircle2 className="w-8 h-8" />
@@ -303,38 +284,34 @@ export default function StaffScannerPage() {
               <p className="text-xs text-slate-500">Verified at Station A Gate Turnstile</p>
             </div>
 
-            {/* Student Details Card */}
+            {/* Student & booking info */}
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-3 text-left">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
-                <Avatar
-                  src={currentStudent.avatarUrl}
-                  name={currentStudent.name}
-                  size="md"
-                  status="active"
-                />
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">{currentStudent.name}</h3>
-                  <p className="text-xs font-mono text-blue-600">{currentStudent.rollNumber}</p>
-                  <p className="text-[11px] text-slate-500">{currentStudent.hostel} · Room {currentStudent.roomNumber}</p>
+              {verifiedStudent && (
+                <div className="pb-3 border-b border-slate-200">
+                  <h3 className="text-sm font-bold text-slate-900">{verifiedStudent.name || 'Student'}</h3>
+                  <p className="text-xs font-mono text-blue-600">{verifiedStudent.rollNumber || '—'}</p>
+                  {verifiedStudent.phoneNumber && (
+                    <p className="text-[11px] text-slate-500">{verifiedStudent.phoneNumber}</p>
+                  )}
                 </div>
-              </div>
+              )}
 
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div>
                   <span className="text-slate-400 block text-[10px] uppercase font-bold">Meal Session</span>
-                  <span className="font-semibold text-slate-900">Lunch Deluxe Thali</span>
+                  <span className="font-semibold text-slate-900">{formatMealLabel(verifiedBooking)}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Token Code</span>
-                  <span className="font-mono font-semibold text-blue-600">QR-LUNCH-882194</span>
+                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Booking Ref</span>
+                  <span className="font-mono font-semibold text-blue-600">{verifiedBooking?.bookingRef || '—'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Payment</span>
-                  <span className="font-semibold text-emerald-700">Monthly Pass (Paid)</span>
+                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Meal Date</span>
+                  <span className="font-semibold text-slate-900">{verifiedBooking?.activeMealDate || '—'}</span>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[10px] uppercase font-bold">Status</span>
-                  <span className="font-semibold text-emerald-700">Validated</span>
+                  <span className="font-semibold text-emerald-700">Validated ✓</span>
                 </div>
               </div>
             </div>
@@ -344,13 +321,13 @@ export default function StaffScannerPage() {
               variant="secondary"
               size="md"
               leftIcon={<QrCode className="w-4 h-4" />}
-              onClick={() => setResultModalOpen(false)}
+              onClick={() => { setResultModalOpen(false); setManualCode(''); }}
             >
               Scan Next Student
             </Button>
           </div>
         ) : (
-          /* INVALID RESULT VIEW (ACCESS DENIED) */
+          /* INVALID — ACCESS DENIED */
           <div className="text-center space-y-4 py-2">
             <div className="w-14 h-14 bg-red-600 text-white rounded-full flex items-center justify-center mx-auto shadow-xs">
               <XCircle className="w-8 h-8" />
@@ -364,23 +341,18 @@ export default function StaffScannerPage() {
                 {invalidDetails[invalidReason].title}
               </h2>
               <p className="text-xs text-red-600">
-                Reason: {invalidDetails[invalidReason].explanation}
+                {invalidDetails[invalidReason].explanation}
               </p>
             </div>
 
-            {/* Details Box */}
             <div className="p-4 bg-red-50/50 border border-red-200 rounded-lg space-y-2 text-left text-xs">
               <div className="flex justify-between text-red-950 font-bold pb-2 border-b border-red-200">
                 <span>Denial Category:</span>
                 <span className="font-mono">{invalidDetails[invalidReason].tag}</span>
               </div>
               <div className="flex justify-between text-slate-600">
-                <span>Student Roll:</span>
-                <span className="font-bold text-slate-900 font-mono">2024CS1042</span>
-              </div>
-              <div className="flex justify-between text-slate-600">
                 <span>Turnstile Action:</span>
-                <span className="font-bold text-red-600">Turn Away at Turnstile</span>
+                <span className="font-bold text-red-600">Turn Away at Gate</span>
               </div>
             </div>
 
@@ -389,7 +361,7 @@ export default function StaffScannerPage() {
               variant="danger"
               size="md"
               leftIcon={<QrCode className="w-4 h-4" />}
-              onClick={() => setResultModalOpen(false)}
+              onClick={() => { setResultModalOpen(false); setManualCode(''); }}
             >
               Scan Next Pass
             </Button>
@@ -399,5 +371,3 @@ export default function StaffScannerPage() {
     </StaffShell>
   );
 }
-
-
