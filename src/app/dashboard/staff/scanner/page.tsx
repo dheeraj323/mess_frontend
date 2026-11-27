@@ -261,10 +261,10 @@ export default function StaffScannerPage() {
             key={m}
             onClick={() => switchMode(m)}
             className={`flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              mode === m ? 'bg-white text-slate-900 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-700'
+              mode === m ? 'bg-white text-emerald-800 shadow-xs border border-emerald-200/80 font-bold' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            {m === 'camera' ? <Camera className="w-3.5 h-3.5" /> : <Hash className="w-3.5 h-3.5" />}
+            {m === 'camera' ? <Camera className={`w-3.5 h-3.5 ${mode === m ? 'text-emerald-600' : 'text-slate-400'}`} /> : <Hash className={`w-3.5 h-3.5 ${mode === m ? 'text-emerald-600' : 'text-slate-400'}`} />}
             {m === 'camera' ? 'Camera Scan' : 'Manual Entry'}
           </button>
         ))}
@@ -426,7 +426,7 @@ export default function StaffScannerPage() {
                 <button
                   onClick={startCamera}
                   disabled={cameraState === 'verifying'}
-                  className="w-full flex items-center justify-center gap-2.5 h-11 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-xl transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2.5 h-11 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm rounded-xl transition-colors cursor-pointer shadow-xs"
                 >
                   <Camera className="w-4 h-4" />
                   Start Camera
@@ -467,7 +467,7 @@ export default function StaffScannerPage() {
               <button
                 type="submit"
                 disabled={cameraState === 'verifying' || !manualCode.trim()}
-                className="w-full h-10 flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 active:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+                className="w-full h-11 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl transition-colors cursor-pointer shadow-xs"
               >
                 {cameraState === 'verifying'
                   ? <><Loader2 className="w-4 h-4 animate-spin" /><span>Verifying…</span></>
@@ -493,7 +493,7 @@ export default function StaffScannerPage() {
                 { step: '3', text: 'Green result = admit. Red result = turn away at gate.' },
               ].map(({ step, text }) => (
                 <li key={step} className="flex gap-3 items-start">
-                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                     {step}
                   </span>
                   <span className="text-xs text-slate-600 leading-relaxed">{text}</span>
@@ -503,9 +503,9 @@ export default function StaffScannerPage() {
           </div>
 
           {/* Station info */}
-          <div className="flex items-center justify-between text-[11px] text-slate-400 px-1">
+          <div className="flex items-center justify-between text-[11px] text-slate-500 px-1 font-medium">
             <span>Turnstile · Station A</span>
-            <span className="font-mono text-emerald-600 font-semibold">Gate Terminal</span>
+            <span className="font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/80">Gate Terminal</span>
           </div>
         </div>
       </div>

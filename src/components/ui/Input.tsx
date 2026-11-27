@@ -50,10 +50,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             disabled={disabled}
             className={cn(
-              'w-full h-10 px-3.5 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs transition-all duration-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/40 focus-visible:border-cyan-500 disabled:opacity-50 disabled:bg-slate-50 dark:disabled:bg-slate-900/50',
+              'w-full h-10 px-3.5 text-sm text-slate-900 bg-white border border-slate-200 rounded-xl shadow-xs transition-all duration-200 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/35 focus-visible:border-emerald-600 disabled:opacity-50 disabled:bg-slate-50',
               leftIcon && 'pl-10',
               rightIcon && 'pr-10',
-              error && 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20 dark:border-red-500',
+              error && 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20',
               className
             )}
             {...props}

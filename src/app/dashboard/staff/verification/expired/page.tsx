@@ -12,8 +12,8 @@ export default function VerificationExpiredPage() {
   return (
     <StaffShell title="Verification Result">
       <div className="space-y-4 text-center">
-        <Card className="p-6 space-y-4 border-2 border-[#ba1a1a] bg-[#ffdad6]/30 shadow-floating">
-          <div className="w-20 h-20 bg-[#ba1a1a] text-white rounded-full flex items-center justify-center mx-auto shadow-lg">
+        <Card className="p-6 space-y-4 border-2 border-red-300 bg-red-50/50 shadow-sm">
+          <div className="w-20 h-20 bg-red-600 text-white rounded-full flex items-center justify-center mx-auto shadow-md">
             <XCircle className="w-12 h-12" />
           </div>
 
@@ -21,31 +21,37 @@ export default function VerificationExpiredPage() {
             <Badge variant="error" size="md">
               ENTRY DENIED • TOKEN EXPIRED
             </Badge>
-            <h2 className="text-2xl font-extrabold text-[#93000a]">Token Expired</h2>
-            <p className="text-xs text-[#ba1a1a]">Meal session has ended. Pass no longer valid for entry.</p>
+            <h2 className="text-2xl font-black text-red-950">Token Expired</h2>
+            <p className="text-xs text-red-800 font-medium">Meal session has ended. Pass no longer valid for entry.</p>
           </div>
 
-          <div className="p-4 bg-white border border-[#ba1a1a]/30 rounded-xl space-y-2 text-xs text-left">
-            <div className="flex justify-between text-[#464555]">
+          <div className="p-4 bg-white border border-red-200 rounded-xl space-y-2 text-xs text-left">
+            <div className="flex justify-between text-slate-600">
               <span>Token Code:</span>
-              <span className="font-mono font-bold text-[#0b1c30]">QR-BKFT-440192</span>
+              <span className="font-mono font-bold text-slate-900">QR-BKFT-440192</span>
             </div>
-            <div className="flex justify-between text-[#464555]">
+            <div className="flex justify-between text-slate-600">
               <span>Student:</span>
-              <span className="font-bold text-[#0b1c30]">Vicky Patel (2024ME1088)</span>
+              <span className="font-bold text-slate-900">Vicky Patel (2024ME1088)</span>
             </div>
-            <div className="flex justify-between text-[#464555]">
+            <div className="flex justify-between text-slate-600">
               <span>Meal Type:</span>
-              <span className="font-bold text-[#0b1c30]">Breakfast (07:30 - 09:30 AM)</span>
+              <span className="font-bold text-slate-900">Breakfast (07:30 - 09:30 AM)</span>
             </div>
-            <div className="flex justify-between text-[#464555]">
+            <div className="flex justify-between text-slate-600">
               <span>Reason:</span>
-              <span className="font-bold text-[#ba1a1a]">Scanned after session cut-off time</span>
+              <span className="font-bold text-red-700">Scanned after session cut-off time</span>
             </div>
           </div>
 
           <Link href="/dashboard/staff/scanner" className="block pt-2">
-            <Button fullWidth variant="danger" size="lg" leftIcon={<QrCode className="w-5 h-5" />}>
+            <Button
+              fullWidth
+              variant="primary"
+              size="lg"
+              leftIcon={<QrCode className="w-5 h-5" />}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs"
+            >
               Scan Next Pass
             </Button>
           </Link>

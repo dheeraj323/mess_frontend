@@ -29,6 +29,28 @@ export default function StaffHistoryPage() {
   return (
     <StaffShell title="Station Scan History">
       <div className="space-y-4">
+        {/* Top Summary Banner */}
+        <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <History className="w-5 h-5 text-emerald-100" />
+            </div>
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-100 block">
+                Station Scan History
+              </span>
+              <p className="text-xs text-white/90">
+                Logged attendance records and real-time gate entry attempts
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <span className="px-2.5 py-1 bg-white/15 border border-white/20 rounded-lg text-xs font-mono font-bold text-white">
+              {filtered.length} Attempts
+            </span>
+          </div>
+        </div>
+
         <Card className="space-y-4 p-4">
           {/* Search & Filter Header */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -69,28 +91,33 @@ export default function StaffHistoryPage() {
                 const isAllowed = att.status === 'Success';
                 return (
                   <TableRow key={att.id}>
-                    <TableCell className="font-mono text-xs text-[#0b1c30] whitespace-nowrap">
+                    <TableCell className="font-mono text-xs text-slate-800 whitespace-nowrap">
                       {att.scannedAt.split(', ')[1] || att.scannedAt}
                     </TableCell>
                     <TableCell>
-                      <div className="font-bold text-[#0b1c30]">{att.studentName}</div>
-                      <div className="text-xs text-[#777587] font-mono">{att.rollNumber}</div>
+                      <div className="font-bold text-slate-900">{att.studentName}</div>
+                      <div className="text-xs text-slate-500 font-mono">{att.rollNumber}</div>
                     </TableCell>
                     <TableCell>
                       <Badge variant="primary" size="sm">{att.mealType}</Badge>
                     </TableCell>
                     <TableCell>
                       {isAllowed ? (
-                        <Badge variant="secondary" size="sm" icon={<ShieldCheck className="w-3 h-3" />}>
+                        <Badge
+                          variant="primary"
+                          size="sm"
+                          className="bg-emerald-50 text-emerald-800 border-emerald-200 font-bold"
+                          icon={<ShieldCheck className="w-3 h-3 text-emerald-600" />}
+                        >
                           MEAL ALLOWED
                         </Badge>
                       ) : (
-                        <Badge variant="error" size="sm" icon={<XCircle className="w-3 h-3" />}>
+                        <Badge variant="error" size="sm" icon={<XCircle className="w-3 h-3 text-red-600" />}>
                           MEAL DENIED
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-xs text-[#464555]">
+                    <TableCell className="text-xs text-slate-600">
                       {att.message}
                     </TableCell>
                   </TableRow>
