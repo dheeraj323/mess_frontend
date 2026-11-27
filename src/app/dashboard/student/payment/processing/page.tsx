@@ -28,7 +28,7 @@ function ProcessingContent() {
   return (
     <div className="space-y-4 text-center py-8 max-w-md mx-auto">
       <Card className="p-8 space-y-6 border border-gray-200">
-        <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto animate-spin">
+        <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto animate-spin">
           <Loader2 className="w-7 h-7" />
         </div>
 

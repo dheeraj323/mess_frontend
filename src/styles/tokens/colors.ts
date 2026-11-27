@@ -4,14 +4,14 @@
  */
 
 export const colors = {
-  // Brand / Primary Palette
+  // Brand / Primary Palette — Fresh Accessible Emerald
   primary: {
-    DEFAULT: 'var(--color-primary, #2563eb)',
-    hover: 'var(--color-primary-hover, #1d4ed8)',
-    active: 'var(--color-primary-active, #1e40af)',
+    DEFAULT: 'var(--color-primary, #059669)',
+    hover: 'var(--color-primary-hover, #047857)',
+    active: 'var(--color-primary-active, #065f46)',
     foreground: 'var(--color-primary-foreground, #ffffff)',
-    light: 'var(--color-primary-light, #eff6ff)',
-    border: 'var(--color-primary-border, #bfdbfe)',
+    light: 'var(--color-primary-light, #ecfdf5)',
+    border: 'var(--color-primary-border, #a7f3d0)',
   },
 
   // Secondary Palette

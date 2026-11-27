@@ -74,7 +74,7 @@ export const Tabs: React.FC<TabsProps> = ({
             className={cn(
               'flex items-center gap-2 py-3 px-1 text-sm font-semibold border-b-2 transition-colors shrink-0 cursor-pointer',
               isActive
-                ? 'border-blue-600 text-blue-600'
+                ? 'border-emerald-600 text-emerald-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
             )}
           >
@@ -84,7 +84,7 @@ export const Tabs: React.FC<TabsProps> = ({
               <span
                 className={cn(
                   'px-2 py-0.5 text-xs font-bold rounded-full',
-                  isActive ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600'
+                  isActive ? 'bg-emerald-50 text-emerald-800 font-bold' : 'bg-slate-100 text-slate-600'
                 )}
               >
                 {tab.count}

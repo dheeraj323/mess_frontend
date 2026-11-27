@@ -49,7 +49,7 @@ export const StudentShell: React.FC<StudentShellProps> = ({
               </button>
             ) : (
               <Link href="/dashboard/student" className="flex items-center gap-2.5">
-                <div className="w-8 h-8 bg-blue-600 text-white rounded-lg flex items-center justify-center shrink-0 shadow-xs">
+                <div className="w-8 h-8 bg-emerald-600 text-white rounded-lg flex items-center justify-center shrink-0 shadow-xs">
                   <UtensilsCrossed className="w-4 h-4" />
                 </div>
                 <div>
@@ -83,11 +83,11 @@ export const StudentShell: React.FC<StudentShellProps> = ({
                   className={cn(
                     'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors',
                     isActive
-                      ? 'bg-blue-50 text-blue-700'
+                      ? 'bg-emerald-50 text-emerald-800 font-bold'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                   )}
                 >
-                  <Icon className={cn('w-4 h-4', isActive ? 'text-blue-600' : 'text-slate-400')} />
+                  <Icon className={cn('w-4 h-4', isActive ? 'text-emerald-600' : 'text-slate-400')} />
                   {item.label}
                 </Link>
               );
@@ -135,7 +135,7 @@ export const StudentShell: React.FC<StudentShellProps> = ({
                 className={cn(
                   'flex flex-col items-center justify-center py-1 px-3 rounded-lg transition-colors select-none',
                   isActive
-                    ? 'text-blue-600 font-bold'
+                    ? 'text-emerald-700 font-bold'
                     : 'text-slate-500 hover:text-slate-900'
                 )}
               >

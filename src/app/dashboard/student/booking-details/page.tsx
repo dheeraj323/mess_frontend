@@ -109,13 +109,13 @@ function BookingDetailsContent() {
     <div className="max-w-xl mx-auto space-y-4 pb-10">
       <Card className="border-t-4 border-t-emerald-600 shadow-md p-0 overflow-hidden">
         {/* Top Banner */}
-        <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-emerald-700 to-teal-800 text-white p-5 flex items-center justify-between">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Ref: {bookingRef}</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">Ref: {bookingRef}</span>
             <h2 className="text-xl font-extrabold tracking-tight text-white">{mealType} Meal Pass</h2>
           </div>
-          <Badge variant={status === 'Booked' ? 'secondary' : status === 'Consumed' ? 'neutral' : 'outline'}>
-            <CheckCircle2 className="w-3 h-3 text-emerald-600 mr-1 inline" />
+          <Badge className="bg-white/15 text-white border-white/20 font-bold">
+            <CheckCircle2 className="w-3 h-3 text-emerald-300 mr-1 inline" />
             {status}
           </Badge>
         </div>
@@ -169,7 +169,7 @@ function BookingDetailsContent() {
               {bookingDate && (
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                   <div className="flex items-center gap-1.5 text-slate-500 font-medium">
-                    <Calendar className="w-3.5 h-3.5 text-blue-600" />
+                    <Calendar className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Booking Date</span>
                   </div>
                   <div className="font-bold text-slate-900">{bookingDate}</div>
@@ -178,7 +178,7 @@ function BookingDetailsContent() {
 
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                 <div className="flex items-center gap-1.5 text-slate-500 font-medium">
-                  <Clock className="w-3.5 h-3.5 text-blue-600" />
+                  <Clock className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Meal Serving Time</span>
                 </div>
                 <div className="font-bold text-slate-900">

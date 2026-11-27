@@ -314,38 +314,38 @@ export default function MealSettingDetailsPage() {
           </Card>
         ) : (
           /* STEP 1-6: MEAL DETAILS, CONFIRMATION & PAYMENT STATES */
-          <Card className="overflow-hidden border-t-4 border-t-blue-600 shadow-md p-0">
+          <Card className="overflow-hidden border-t-4 border-t-emerald-600 shadow-md p-0">
             {/* Header */}
-            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-emerald-700 to-teal-800 text-white p-5 flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-400 block">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">
                   Meal Setting #{mealId}
                 </span>
                 <h2 className="text-xl font-black capitalize tracking-tight text-white">{mealType}</h2>
               </div>
               <div className="text-right">
-                <div className="text-2xl font-black text-emerald-400">₹{price}</div>
-                <span className="text-[10px] text-slate-400 font-medium">Per Dining Pass</span>
+                <div className="text-2xl font-black text-white bg-white/15 px-3 py-1 rounded-xl">₹{price}</div>
+                <span className="text-[10px] text-emerald-100 font-medium">Per Dining Pass</span>
               </div>
             </div>
 
             <CardContent className="p-5 space-y-5">
               {/* Serving Window & Dates */}
-              <div className="p-3.5 bg-blue-50/70 border border-blue-200/80 rounded-xl space-y-2">
+              <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-xl space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                  <Clock className="w-4 h-4 text-blue-600 shrink-0" />
+                  <Clock className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
                     Serving Time: {formatTimeDisplay(mealStart)} – {formatTimeDisplay(mealEnd)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-slate-600">
-                  <Calendar className="w-4 h-4 text-blue-600 shrink-0" />
+                  <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
                     Booking Window: {formatDisplayDateTime(bookingStart)} to {formatDisplayDateTime(bookingEnd)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-slate-600">
-                  <Calendar className="w-4 h-4 text-blue-600 shrink-0" />
+                  <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>Meal Date: {mealDateStr}</span>
                 </div>
               </div>
@@ -360,7 +360,7 @@ export default function MealSettingDetailsPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {items.map((item, index) => (
                         <div key={index} className="flex items-center gap-2 text-xs text-slate-800 font-semibold">
-                          <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
                           <span>{item}</span>
                         </div>
                       ))}
@@ -372,16 +372,16 @@ export default function MealSettingDetailsPage() {
               </div>
 
               {/* STEP 2: MEAL SUMMARY CARD */}
-              <div className="p-4 bg-slate-900 text-white rounded-xl space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Meal Summary</span>
-                  <Badge variant="secondary" size="sm" className="font-semibold">
+              <div className="p-4 bg-gradient-to-r from-emerald-700 to-teal-800 text-white rounded-xl space-y-3">
+                <div className="flex items-center justify-between border-b border-white/15 pb-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-200">Meal Summary</span>
+                  <Badge className="bg-white/15 text-white border-white/20 font-semibold" size="sm">
                     Instant Digital Pass
                   </Badge>
                 </div>
-                <div className="flex items-center justify-between text-xs text-slate-300">
+                <div className="flex items-center justify-between text-xs text-emerald-100">
                   <span>Meal Type: <strong className="text-white font-bold">{mealType}</strong></span>
-                  <span>Price: <strong className="text-emerald-400 text-base font-extrabold">₹{price}</strong></span>
+                  <span>Price: <strong className="text-white text-base font-extrabold">₹{price}</strong></span>
                 </div>
               </div>
 
@@ -433,7 +433,7 @@ export default function MealSettingDetailsPage() {
             {/* ACTION BUTTONS & STATES */}
             <CardFooter className="bg-slate-50 p-4 border-t border-slate-200 flex flex-col gap-2">
               {step === 'creating_order' || step === 'razorpay_checkout' || step === 'verifying' ? (
-                <Button fullWidth variant="primary" size="lg" disabled className="bg-blue-600 font-bold h-12">
+                <Button fullWidth variant="primary" size="lg" disabled className="bg-emerald-600 font-bold h-12">
                   <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
                   {step === 'creating_order'
                     ? 'Creating Payment Order...'
@@ -448,7 +448,7 @@ export default function MealSettingDetailsPage() {
                   size="lg"
                   onClick={handleProceedToPayment}
                   rightIcon={<RefreshCw className="w-4 h-4" />}
-                  className="bg-blue-600 hover:bg-blue-700 font-bold h-12"
+                  className="bg-emerald-600 hover:bg-emerald-700 font-bold h-12"
                 >
                   Try Again
                 </Button>
@@ -459,7 +459,7 @@ export default function MealSettingDetailsPage() {
                   size="lg"
                   onClick={handleProceedToPayment}
                   rightIcon={<CreditCard className="w-4 h-4" />}
-                  className="bg-blue-600 hover:bg-blue-700 font-bold h-12"
+                  className="bg-emerald-600 hover:bg-emerald-700 font-bold h-12"
                 >
                   Retry Payment
                 </Button>
@@ -477,7 +477,7 @@ export default function MealSettingDetailsPage() {
                   size="lg"
                   onClick={handleProceedToPayment}
                   rightIcon={<ArrowRight className="w-4 h-4" />}
-                  className="bg-blue-600 hover:bg-blue-700 font-bold h-12 shadow-sm"
+                  className="bg-emerald-600 hover:bg-emerald-700 font-bold h-12 shadow-sm"
                 >
                   Proceed To Payment (₹{price})
                 </Button>

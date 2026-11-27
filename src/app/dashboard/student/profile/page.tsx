@@ -97,18 +97,18 @@ export default function StudentProfilePage() {
         </Card>
 
         {/* Active Subscription Summary */}
-        <Card className="bg-blue-600 text-white p-5 space-y-2">
+        <Card className="bg-gradient-to-r from-emerald-600 to-teal-700 text-white p-5 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-blue-200" />
-              <span className="text-xs font-semibold uppercase text-blue-200 tracking-wider">
+              <ShieldCheck className="w-4 h-4 text-emerald-200" />
+              <span className="text-xs font-semibold uppercase text-emerald-100 tracking-wider">
                 Subscription Status
               </span>
             </div>
-            <Badge variant="secondary">Active</Badge>
+            <Badge className="bg-white text-emerald-800 border-transparent font-bold">Active</Badge>
           </div>
-          <p className="text-lg font-bold">{currentStudent.mealPlan}</p>
-          <p className="text-xs text-blue-200">Includes 3 meals daily at {currentStudent.hostel} Mess</p>
+          <p className="text-lg font-bold text-white">{currentStudent.mealPlan}</p>
+          <p className="text-xs text-emerald-100">Includes 3 meals daily at {currentStudent.hostel} Mess</p>
         </Card>
 
         {/* Profile Actions: Change Password & Logout */}

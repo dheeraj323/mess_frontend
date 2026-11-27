@@ -73,7 +73,7 @@ export default function StudentHistoryPage() {
 
                   <div className="flex flex-col items-end gap-2 shrink-0">
                     {b.status === 'Booked' ? (
-                      <Badge variant="secondary">Active Pass</Badge>
+                      <Badge variant="primary">Active Pass</Badge>
                     ) : b.status === 'Consumed' ? (
                       <Badge variant="neutral" icon={<CheckCircle2 className="w-3 h-3 text-emerald-600" />}>
                         Consumed

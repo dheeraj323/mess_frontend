@@ -172,7 +172,7 @@ export default function StudentQrPage() {
                 onClick={() => setSelectedIdx(idx)}
                 className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
                   idx === selectedIdx
-                    ? 'bg-slate-900 text-white border-slate-900'
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                     : 'bg-white text-slate-700 border-slate-300 hover:border-slate-500'
                 }`}
               >
@@ -189,50 +189,50 @@ export default function StudentQrPage() {
           }`}
         >
           {/* Header */}
-          <div className="bg-slate-900 text-white px-5 py-4 space-y-3">
+          <div className="bg-gradient-to-r from-emerald-700 to-teal-800 text-white px-5 py-4 space-y-3">
             <div className="flex items-center justify-between">
               {tokenStatus === 'unused' && (
                 <div className="flex items-center gap-2">
                   <span className="relative flex h-3 w-3">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500" />
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400" />
                   </span>
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400" aria-live="polite">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-200" aria-live="polite">
                     PASS ACTIVE
                   </span>
                 </div>
               )}
               {tokenStatus === 'used' && (
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-300" />
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-200">
                     ENTRY APPROVED
                   </span>
                 </div>
               )}
               {tokenStatus === 'expired' && (
                 <div className="flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 text-red-400" />
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-red-400">
+                  <ShieldAlert className="w-4 h-4 text-red-300" />
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-red-200">
                     PASS EXPIRED
                   </span>
                 </div>
               )}
-              <span className="text-[11px] font-mono text-slate-300 bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-md">
+              <span className="text-[11px] font-mono text-white bg-white/15 border border-white/20 px-2.5 py-1 rounded-md">
                 Main Mess Gate
               </span>
             </div>
 
-            <div className="pt-1 border-t border-slate-800 flex items-center justify-between">
+            <div className="pt-1 border-t border-white/15 flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-extrabold text-white tracking-tight leading-none">
                   {headerLabel}
                 </h2>
-                <p className="text-xs text-slate-400 mt-1 font-medium">Entry: Main Mess Hall</p>
+                <p className="text-xs text-emerald-100 mt-1 font-medium">Entry: Main Mess Hall</p>
               </div>
               <div className="text-right">
-                <span className="text-[11px] text-slate-400 block font-mono">Meal Pass ID</span>
-                <span className="text-xs font-bold text-slate-200 font-mono">{booking?.bookingRef || `#BK-${booking?.mealBookingId}`}</span>
+                <span className="text-[11px] text-emerald-200 block font-mono">Meal Pass ID</span>
+                <span className="text-xs font-bold text-white font-mono">{booking?.bookingRef || `#BK-${booking?.mealBookingId}`}</span>
               </div>
             </div>
           </div>
@@ -311,7 +311,7 @@ export default function StudentQrPage() {
                       SERVING WINDOW
                     </span>
                     <div className="text-sm font-extrabold text-slate-900 font-mono leading-none mt-0.5 flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-blue-500" />
+                      <Clock className="w-3.5 h-3.5 text-emerald-600" />
                       {formatTimeFromDatetime(booking.mealStartAt)}
                     </div>
                   </div>

@@ -17,7 +17,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
   if (variant === 'fullScreen') {
     return (
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-900/40 backdrop-blur-sm">
-        <div className="w-12 h-12 flex items-center justify-center bg-blue-600 text-white rounded-2xl shadow-floating mb-4 animate-bounce">
+        <div className="w-12 h-12 flex items-center justify-center bg-emerald-600 text-white rounded-2xl shadow-floating mb-4 animate-bounce">
           <Loader2 className="w-6 h-6 animate-spin" />
         </div>
         <Typography variant="body" color="inverse" className="font-bold tracking-wide">
@@ -47,7 +47,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
         className
       )}
     >
-      <Loader2 className="w-8 h-8 text-blue-600 animate-spin mb-3" />
+      <Loader2 className="w-8 h-8 text-emerald-600 animate-spin mb-3" />
       <Typography variant="body-small" color="muted" className="font-semibold">
         {message}
       </Typography>
