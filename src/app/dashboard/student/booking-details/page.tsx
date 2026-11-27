@@ -138,13 +138,23 @@ function BookingDetailsContent() {
                 />
               </div>
 
-              <div className="inline-block px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-lg">
-                <span className="text-[11px] text-slate-500 block font-medium">Token Code</span>
-                <span className="text-sm font-mono font-bold text-blue-700 tracking-wider">{qrToken}</span>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
+                <div className="px-4 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
+                  <span className="text-[10px] text-emerald-700 block font-black uppercase tracking-wider">Gate Entry PIN</span>
+                  <span className="text-xl font-mono font-black text-emerald-900 tracking-widest">
+                    {qrToken.slice(0, 6).toUpperCase()}
+                  </span>
+                </div>
+                <div className="px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-xl text-center">
+                  <span className="text-[10px] text-slate-500 block font-medium">Full Token</span>
+                  <span className="text-xs font-mono font-semibold text-slate-700 truncate max-w-[180px] block">
+                    {qrToken.slice(0, 16)}…
+                  </span>
+                </div>
               </div>
 
               <p className="text-[11px] text-slate-500 font-medium">
-                Show this QR code or token code at the mess counter scanner for instant validation.
+                Scan this QR code or provide your 6-character PIN at the gate scanner.
               </p>
             </div>
           )}

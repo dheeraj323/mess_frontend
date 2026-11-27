@@ -434,7 +434,6 @@ export default function StaffScannerPage() {
               ) : (
                 <button
                   onClick={stopCamera}
-                  disabled={cameraState === 'verifying'}
                   className="w-full flex items-center justify-center gap-2.5 h-11 bg-white/10 hover:bg-white/20 active:bg-white/5 disabled:opacity-50 disabled:cursor-not-allowed text-slate-200 font-semibold text-sm rounded-xl transition-colors cursor-pointer border border-white/10"
                 >
                   <CameraOff className="w-4 h-4" />
@@ -448,21 +447,22 @@ export default function StaffScannerPage() {
         {/* ── Right panel (2 cols) ──────────────────────────────────────── */}
         <div className="lg:col-span-2 space-y-4">
 
-          {/* Manual hash entry */}
+          {/* Manual hash / PIN entry */}
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Manual Token Entry</h3>
+              <h3 className="text-sm font-bold text-slate-900">Manual Entry (PIN or Token)</h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Ask the student to copy their token hash from the QR page.
+                Enter the student&apos;s 6-character PIN (e.g. A3F9C2) or paste full hash.
               </p>
             </div>
 
             <form onSubmit={handleManual} className="space-y-3">
               <Input
-                placeholder="Paste 64-char token hash…"
+                placeholder="6-char PIN (e.g. A3F9C2) or token…"
                 value={manualCode}
-                onChange={e => setManualCode(e.target.value)}
-                className="font-mono text-xs"
+                onChange={e => setManualCode(e.target.value.toUpperCase())}
+                className="font-mono text-sm tracking-wider font-bold"
+                maxLength={64}
               />
               <button
                 type="submit"
@@ -471,7 +471,7 @@ export default function StaffScannerPage() {
               >
                 {cameraState === 'verifying'
                   ? <><Loader2 className="w-4 h-4 animate-spin" /><span>Verifying…</span></>
-                  : <><ChevronRight className="w-4 h-4" /><span>Verify Token</span></>
+                  : <><ChevronRight className="w-4 h-4" /><span>Verify PIN / Token</span></>
                 }
               </button>
             </form>
@@ -488,8 +488,8 @@ export default function StaffScannerPage() {
             <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">How to Verify</h3>
             <ol className="space-y-2.5">
               {[
-                { step: '1', text: 'Start the camera and point it at the student\'s QR pass — scanning is automatic.' },
-                { step: '2', text: 'Or switch to Manual Entry and ask the student to copy their token hash.' },
+                { step: '1', text: 'Camera Scan: Start camera and point at student\'s QR pass for instant auto-scan.' },
+                { step: '2', text: 'Quick PIN: Ask student for their 6-character PIN (shown under their QR code) and enter it above.' },
                 { step: '3', text: 'Green result = admit. Red result = turn away at gate.' },
               ].map(({ step, text }) => (
                 <li key={step} className="flex gap-3 items-start">

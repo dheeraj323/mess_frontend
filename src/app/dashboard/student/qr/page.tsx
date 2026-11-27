@@ -53,6 +53,7 @@ export default function StudentQrPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedPin, setCopiedPin] = useState(false);
   const [isBright, setIsBright] = useState(false);
 
   const userId = user?.user_id ?? user?.userId ?? (user as any)?.id;
@@ -87,6 +88,7 @@ export default function StudentQrPage() {
 
   const booking = bookings[selectedIdx] ?? null;
   const tokenHash = booking?.tokenHash ?? null;
+  const shortCode = tokenHash ? tokenHash.slice(0, 6).toUpperCase() : null;
   const mealLabel = booking?.mealType
     ? booking.mealType.charAt(0).toUpperCase() + booking.mealType.slice(1).toLowerCase()
     : 'Meal';
@@ -99,6 +101,14 @@ export default function StudentQrPage() {
       navigator.clipboard?.writeText?.(tokenHash);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleCopyPin = () => {
+    if (shortCode) {
+      navigator.clipboard?.writeText?.(shortCode);
+      setCopiedPin(true);
+      setTimeout(() => setCopiedPin(false), 2000);
     }
   };
 
@@ -254,17 +264,42 @@ export default function StudentQrPage() {
                       {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                     </button>
                   </div>
-                  <span className="text-[11px] font-mono text-slate-500">Token Hash</span>
+                  <span className="text-[11px] font-mono text-slate-500">Full Hash</span>
                 </div>
               </div>
+
+              {/* 6-Character Quick Verification PIN */}
+              {shortCode && (
+                <div className="w-full bg-white border-2 border-emerald-500/50 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 block">
+                      Gate Entry PIN
+                    </span>
+                    <div className="text-2xl font-mono font-black text-slate-900 tracking-widest mt-0.5">
+                      {shortCode}
+                    </div>
+                    <span className="text-[10px] text-slate-500 block">
+                      Tell or show this 6-char PIN to staff
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyPin}
+                    className="flex items-center gap-1.5 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0"
+                  >
+                    {copiedPin ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-emerald-700" />}
+                    <span>{copiedPin ? 'Copied' : 'Copy PIN'}</span>
+                  </button>
+                </div>
+              )}
 
               {/* Scanning instructions */}
               <div className="text-center space-y-1">
                 <span className="text-xs font-extrabold uppercase tracking-widest text-slate-900 block">
-                  READY TO SCAN
+                  READY FOR VERIFICATION
                 </span>
                 <p className="text-xs text-slate-600 font-medium">
-                  Show this QR code at the mess counter scanner
+                  Scan the QR code at the counter, or provide your 6-character PIN above
                 </p>
               </div>
 
