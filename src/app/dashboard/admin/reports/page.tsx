@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { AdminShell } from '@/components/shells/AdminShell';
@@ -29,7 +29,9 @@ interface ReportData {
 }
 
 function getTodayString() {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `--`;
 }
 
 export default function AdminReportsPage() {

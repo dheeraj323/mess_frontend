@@ -5,6 +5,7 @@ import { StaffShell } from '@/components/shells/StaffShell';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { formatDisplayDate, formatTimeDisplay } from '@/lib/mealService';
 import {
   QrCode,
   Camera,
@@ -541,10 +542,11 @@ export default function StaffScannerPage() {
               )}
               <div className="grid grid-cols-2 gap-px">
                 {[
-                  { label: 'Meal',       value: mealLabel(booking) },
+                  { label: 'Meal', value: mealLabel(booking) },
                   { label: 'Booking Ref', value: booking?.bookingRef ?? '—' },
-                  { label: 'Date',       value: booking?.activeMealDate ?? '—' },
-                  { label: 'Status',     value: 'Validated ✓', green: true },
+                  { label: 'Meal Serving Date', value: booking?.activeMealDate ? formatDisplayDate(booking.activeMealDate) : '—' },
+                  { label: 'Serving Window', value: booking?.mealStartAt && booking?.mealEndAt ? `${formatTimeDisplay(booking.mealStartAt)} – ${formatTimeDisplay(booking.mealEndAt)}` : 'Active Session' },
+                  { label: 'Status', value: 'Validated ✓', green: true },
                 ].map(({ label, value, green }) => (
                   <div key={label} className="px-4 py-3">
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{label}</p>

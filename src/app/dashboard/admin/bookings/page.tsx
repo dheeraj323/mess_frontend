@@ -9,7 +9,9 @@ import { Search } from '@/components/ui/Search';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { Download, Eye, ChevronLeft, ChevronRight, CalendarCheck, RefreshCw } from 'lucide-react';
+import { Modal } from '@/components/ui/Modal';
+import { formatDisplayDate, formatDisplayDateTime } from '@/lib/mealService';
+import { Download, Eye, ChevronLeft, ChevronRight, CalendarCheck, RefreshCw, Calendar, Clock, CreditCard, User } from 'lucide-react';
 
 interface Booking {
   id: string;
@@ -21,6 +23,8 @@ interface Booking {
   date: string;
   status: string;
   amountPaid: string | number;
+  bookedAt?: string;
+  activeMealDate?: string;
 }
 
 export default function AdminBookingsPage() {
@@ -29,6 +33,7 @@ export default function AdminBookingsPage() {
   const [search, setSearch] = useState('');
   const [mealFilter, setMealFilter] = useState('ALL');
   const [tokenStatusFilter, setTokenStatusFilter] = useState('ALL');
+  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
 
   const getApiUrl = () =>
     (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
@@ -134,7 +139,8 @@ export default function AdminBookingsPage() {
                   <TableHead>Booking Ref</TableHead>
                   <TableHead>Student Details</TableHead>
                   <TableHead>Meal Session</TableHead>
-                  <TableHead>Date</TableHead>
+                  <TableHead>Meal Serving Date</TableHead>
+                  <TableHead>Booked At</TableHead>
                   <TableHead>Payment</TableHead>
                   <TableHead>Pass Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
@@ -143,19 +149,22 @@ export default function AdminBookingsPage() {
               <TableBody>
                 {filtered.map((b) => (
                   <TableRow key={b.id}>
-                    <TableCell className="font-mono text-xs font-bold text-[#3525cd]">
+                    <TableCell className="font-mono text-xs font-bold text-emerald-800">
                       {b.bookingRef}
                     </TableCell>
                     <TableCell>
-                      <div className="font-bold text-[#0b1c30]">{b.studentName}</div>
-                      <div className="text-xs text-[#777587]">{b.rollNumber} • {b.hostel}</div>
+                      <div className="font-bold text-slate-900">{b.studentName}</div>
+                      <div className="text-xs text-slate-500">{b.rollNumber} • {b.hostel}</div>
                     </TableCell>
                     <TableCell>
                       <Badge variant="primary" size="sm">{b.mealType}</Badge>
                     </TableCell>
-                    <TableCell className="text-xs text-[#464555]">{b.date}</TableCell>
+                    <TableCell className="text-xs font-semibold text-slate-800">{formatDisplayDate(b.date)}</TableCell>
+                    <TableCell className="text-xs text-slate-500 whitespace-nowrap">
+                      {b.bookedAt ? formatDisplayDateTime(b.bookedAt) : '—'}
+                    </TableCell>
                     <TableCell>
-                      <span className="font-bold text-[#006c49] text-xs">₹{b.amountPaid} (Paid)</span>
+                      <span className="font-bold text-emerald-700 text-xs">₹{b.amountPaid} (Paid)</span>
                     </TableCell>
                     <TableCell>
                       {b.status === 'Booked' ? (
@@ -167,7 +176,12 @@ export default function AdminBookingsPage() {
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="sm" leftIcon={<Eye className="w-3.5 h-3.5" />}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        leftIcon={<Eye className="w-3.5 h-3.5" />}
+                        onClick={() => setSelectedBooking(b)}
+                      >
                         View
                       </Button>
                     </TableCell>
@@ -216,6 +230,79 @@ export default function AdminBookingsPage() {
           />
         )}
       </Card>
+
+      {/* Booking Details Modal */}
+      <Modal
+        isOpen={Boolean(selectedBooking)}
+        onClose={() => setSelectedBooking(null)}
+        title="Meal Pass Booking Details"
+        maxWidth="md"
+      >
+        {selectedBooking && (
+          <div className="space-y-4">
+            <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2.5 text-xs">
+              <div className="flex justify-between items-center pb-2 border-b border-emerald-200/60">
+                <span className="text-slate-500 font-semibold">Booking Reference:</span>
+                <span className="font-mono font-bold text-slate-900 text-sm">{selectedBooking.bookingRef}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-semibold">Student Name:</span>
+                <span className="font-bold text-slate-900">{selectedBooking.studentName}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-semibold">Roll Number:</span>
+                <span className="font-mono text-slate-700">{selectedBooking.rollNumber}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-semibold">Hostel:</span>
+                <span className="text-slate-700">{selectedBooking.hostel}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-semibold">Meal Session:</span>
+                <Badge variant="primary" size="sm">{selectedBooking.mealType}</Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-semibold">Meal Serving Date:</span>
+                <span className="font-bold text-slate-900">{formatDisplayDate(selectedBooking.date)}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-semibold">Booking Created Time:</span>
+                <span className="font-semibold text-slate-900">
+                  {selectedBooking.bookedAt ? formatDisplayDateTime(selectedBooking.bookedAt) : '—'}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-semibold">Amount Paid:</span>
+                <span className="font-bold text-emerald-700">₹{selectedBooking.amountPaid}</span>
+              </div>
+              <div className="flex justify-between items-center pt-1 border-t border-emerald-200/60">
+                <span className="text-slate-500 font-semibold">Pass Status:</span>
+                <Badge
+                  variant={
+                    selectedBooking.status === 'Booked'
+                      ? 'secondary'
+                      : selectedBooking.status === 'Consumed'
+                        ? 'neutral'
+                        : 'error'
+                  }
+                  size="sm"
+                >
+                  {selectedBooking.status}
+                </Badge>
+              </div>
+            </div>
+
+            <Button
+              variant="outline"
+              fullWidth
+              size="md"
+              onClick={() => setSelectedBooking(null)}
+            >
+              Close
+            </Button>
+          </div>
+        )}
+      </Modal>
     </AdminShell>
   );
 }

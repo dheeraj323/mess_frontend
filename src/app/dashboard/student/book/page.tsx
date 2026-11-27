@@ -8,7 +8,14 @@ import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { LoadingState } from '@/components/ui/LoadingState';
-import { getAllMealSettings, MealSetting, parseMealItems, formatTimeDisplay } from '@/lib/mealService';
+import {
+  getAllMealSettings,
+  MealSetting,
+  parseMealItems,
+  formatTimeDisplay,
+  formatDisplayDate,
+  formatWindowDisplay,
+} from '@/lib/mealService';
 import {
   Clock,
   MapPin,
@@ -98,7 +105,7 @@ function MealBookingContent() {
   const handleProceedToDetails = () => {
     if (!selectedMeal) return;
     const id = selectedMeal.meal_id ?? selectedMeal.mealId ?? selectedMeal.id;
-    router.push(`/user/meal-settings/${id}`);
+    router.push(`/user/meal-settings/${id}?date=${selectedDate}`);
   };
 
   const getMealIcon = (type: string) => {
@@ -208,7 +215,7 @@ function MealBookingContent() {
           />
         </div>
 
-        {/* Venue Info */}
+        {/* Venue & Synchronized Windows Info */}
         <div className="py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
           <div className="flex items-start gap-2.5">
             <MapPin className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -217,9 +224,26 @@ function MealBookingContent() {
               <span className="text-[11px] text-slate-500">Hostel Dining Block, Ground Floor</span>
             </div>
           </div>
-          <div className="flex items-center gap-2.5 text-xs text-slate-600 pt-1 border-t border-slate-200/60">
-            <Clock className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Serving Session: {mealStart && mealEnd ? `${formatTimeDisplay(mealStart)} – ${formatTimeDisplay(mealEnd)}` : 'Scheduled Session'}</span>
+          <div className="space-y-1.5 text-xs text-slate-700 pt-2 border-t border-slate-200/60">
+            <div className="flex items-center gap-2">
+              <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>
+                <strong className="text-slate-900">Serving Window:</strong>{' '}
+                {mealStart && mealEnd ? formatWindowDisplay(mealStart, mealEnd) : 'Scheduled Session'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <span>
+                <strong className="text-slate-900">Booking Window:</strong>{' '}
+                {selectedMeal?.booking_start_at || selectedMeal?.bookingStartAt
+                  ? formatWindowDisplay(
+                      selectedMeal.booking_start_at || selectedMeal.bookingStartAt,
+                      selectedMeal.booking_end_at || selectedMeal.bookingEndAt
+                    )
+                  : 'Active'}
+              </span>
+            </div>
           </div>
         </div>
 

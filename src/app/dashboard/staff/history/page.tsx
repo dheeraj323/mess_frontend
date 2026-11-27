@@ -79,7 +79,7 @@ export default function StaffHistoryPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Time</TableHead>
+                <TableHead>Scan Time</TableHead>
                 <TableHead>Student Details</TableHead>
                 <TableHead>Meal</TableHead>
                 <TableHead>Scan Result</TableHead>
@@ -92,7 +92,7 @@ export default function StaffHistoryPage() {
                 return (
                   <TableRow key={att.id}>
                     <TableCell className="font-mono text-xs text-slate-800 whitespace-nowrap">
-                      {att.scannedAt.split(', ')[1] || att.scannedAt}
+                      {att.scannedAt}
                     </TableCell>
                     <TableCell>
                       <div className="font-bold text-slate-900">{att.studentName}</div>

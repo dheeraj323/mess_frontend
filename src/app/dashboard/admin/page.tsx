@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
@@ -62,8 +62,10 @@ interface TokenAttempt {
 }
 
 function getTodayString() {
-  return new Date().toISOString().slice(0, 10);
-}
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `--`;
+  }
 
 function formatDateLabel(dateStr: string) {
   if (!dateStr) return '';
@@ -118,7 +120,7 @@ export default function AdminDashboardPage() {
   const dateOptions = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - i);
-    const val = d.toISOString().slice(0, 10);
+    const val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const label = i === 0 ? `Today · ${formatDateLabel(val)}` : formatDateLabel(val);
     return { value: val, label };
   });

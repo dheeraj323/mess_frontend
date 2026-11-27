@@ -7,7 +7,14 @@ import { StudentShell } from '@/components/shells/StudentShell';
 import { Button } from '@/components/ui/Button';
 import { useUserStore } from '@/store/useUserStore';
 import {
+  formatDisplayDate,
+  formatDisplayDateTime,
+  formatWindowDisplay,
+  formatTimeDisplay,
+} from '@/lib/mealService';
+import {
   Clock,
+  Calendar,
   CheckCircle2,
   ShieldAlert,
   XCircle,
@@ -38,12 +45,7 @@ interface ActiveBooking {
 
 function formatTimeFromDatetime(dt: string | null | undefined): string {
   if (!dt) return '';
-  try {
-    const d = new Date(dt);
-    return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
-  } catch {
-    return dt;
-  }
+  return formatTimeDisplay(dt);
 }
 
 export default function StudentQrPage() {
@@ -303,24 +305,42 @@ export default function StudentQrPage() {
                 </p>
               </div>
 
-              {/* Meal serving window */}
-              {booking?.mealStartAt && booking?.mealEndAt && (
-                <div className="w-full bg-white border border-slate-200 rounded-xl p-3.5 flex items-center justify-between shadow-xs">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block font-mono">
-                      SERVING WINDOW
+              {/* Meal Serving Date & Window */}
+              <div className="w-full bg-white border border-slate-200 rounded-xl p-3.5 space-y-2 shadow-xs">
+                {booking?.activeMealDate && (
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+                      MEAL SERVING DATE
                     </span>
-                    <div className="text-sm font-extrabold text-slate-900 font-mono leading-none mt-0.5 flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                      {formatTimeFromDatetime(booking.mealStartAt)}
+                    <span className="text-xs font-bold text-slate-900 font-mono">
+                      {formatDisplayDate(booking.activeMealDate)}
+                    </span>
+                  </div>
+                )}
+                {booking?.mealStartAt && booking?.mealEndAt && (
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block font-mono">
+                        SERVING WINDOW
+                      </span>
+                      <div className="text-sm font-extrabold text-slate-900 font-mono leading-none mt-0.5 flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-emerald-600" />
+                        {formatTimeDisplay(booking.mealStartAt)}
+                      </div>
+                    </div>
+                    <div className="text-right border-l border-slate-100 pl-4">
+                      <span className="text-[10px] text-slate-400 font-medium block">Until</span>
+                      <span className="text-sm font-bold text-slate-800 font-mono">{formatTimeDisplay(booking.mealEndAt)}</span>
                     </div>
                   </div>
-                  <div className="text-right border-l border-slate-100 pl-4">
-                    <span className="text-[10px] text-slate-400 font-medium block">Until</span>
-                    <span className="text-sm font-bold text-slate-800 font-mono">{formatTimeFromDatetime(booking.mealEndAt)}</span>
+                )}
+                {booking?.createdAt && (
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                    <span>Booked On:</span>
+                    <span className="font-semibold text-slate-700">{formatDisplayDateTime(booking.createdAt)}</span>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
 
               {/* Brightness toggle */}
               <button

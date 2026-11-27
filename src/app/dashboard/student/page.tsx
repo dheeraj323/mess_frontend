@@ -18,6 +18,8 @@ import {
   BookingStatusResult,
   parseMealItems,
   formatTimeDisplay,
+  formatDisplayDate,
+  formatWindowDisplay,
   getMealDateFormatted,
 } from '@/lib/mealService';
 import {
@@ -317,15 +319,15 @@ export default function StudentDashboardPage() {
                         <div className="flex items-center gap-1.5 text-slate-700">
                           <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                           <span>
-                            <strong className="text-slate-900">Meal Time:</strong>{' '}
-                            {mealStart && mealEnd ? `${formatTimeDisplay(mealStart)} - ${formatTimeDisplay(mealEnd)}` : '07:00 AM - 09:00 AM'}
+                            <strong className="text-slate-900">Serving Window:</strong>{' '}
+                            {mealStart && mealEnd ? formatWindowDisplay(mealStart, mealEnd) : '07:00 AM - 09:00 AM'}
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5 text-slate-700">
                           <CalendarCheck className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                           <span>
                             <strong className="text-slate-900">Booking Window:</strong>{' '}
-                            {bookingStart && bookingEnd ? `${formatTimeDisplay(bookingStart)} - ${formatTimeDisplay(bookingEnd)}` : 'Active'}
+                            {bookingStart && bookingEnd ? formatWindowDisplay(bookingStart, bookingEnd) : 'Active'}
                           </span>
                         </div>
                       </div>

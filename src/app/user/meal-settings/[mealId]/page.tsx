@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { StudentShell } from '@/components/shells/StudentShell';
 import { Card, CardContent, CardFooter } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -14,6 +14,8 @@ import {
   parseMealItems,
   formatDisplayDateTime,
   formatTimeDisplay,
+  formatDisplayDate,
+  formatWindowDisplay,
   getMealDateFormatted,
 } from '@/lib/mealService';
 import {
@@ -50,6 +52,8 @@ type PaymentStep =
 export default function MealSettingDetailsPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryDate = searchParams?.get('date');
   const mealId = (params?.mealId as string) || '2';
 
   const { user } = useUserStore();
@@ -246,7 +250,7 @@ export default function MealSettingDetailsPage() {
   const bookingEnd = meal.booking_end_at || meal.bookingEndAt;
   const mealStart = meal.meal_start_at || meal.mealStartAt;
   const mealEnd = meal.meal_end_at || meal.mealEndAt;
-  const mealDateStr = getMealDateFormatted(meal);
+  const mealDateStr = queryDate || getMealDateFormatted(meal);
 
   return (
     <StudentShell title={`${mealType} Booking`} showBack>
@@ -255,7 +259,7 @@ export default function MealSettingDetailsPage() {
         {step === 'success' ? (
           <Card className="overflow-hidden border-2 border-emerald-500 shadow-md p-0">
             <div className="bg-emerald-600 text-white p-6 text-center space-y-2">
-              <div className="w-12 h-12 rounded-full bg-white/20 text-white flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-full bg-white/20 text-white flex items-center justify-center mx-auto shadow-xs">
                 <CheckCircle2 className="w-8 h-8 text-white" />
               </div>
               <h2 className="text-2xl font-black tracking-tight">Payment Successful</h2>
@@ -283,10 +287,18 @@ export default function MealSettingDetailsPage() {
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-semibold">Booking Date:</span>
-                  <span className="font-bold text-slate-900">{mealDateStr}</span>
+                  <span className="text-slate-500 font-semibold">Meal Serving Date:</span>
+                  <span className="font-bold text-slate-900">{formatDisplayDate(mealDateStr)}</span>
                 </div>
-                <div className="flex justify-between items-center pt-1">
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 font-semibold">Serving Window:</span>
+                  <span className="font-semibold text-slate-900">{formatWindowDisplay(mealStart, mealEnd)}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 font-semibold">Booking Created Time:</span>
+                  <span className="font-semibold text-slate-900">{formatDisplayDateTime(new Date())}</span>
+                </div>
+                <div className="flex justify-between items-center pt-1 border-t border-emerald-200/60">
                   <span className="text-slate-500 font-semibold">Token Status:</span>
                   <Badge variant="secondary" size="sm" className="font-bold">
                     <Check className="w-3 h-3 mr-1" />
@@ -335,18 +347,18 @@ export default function MealSettingDetailsPage() {
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
                   <Clock className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
-                    Serving Time: {formatTimeDisplay(mealStart)} – {formatTimeDisplay(mealEnd)}
+                    Serving Window: {formatWindowDisplay(mealStart, mealEnd)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-slate-600">
-                  <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <Calendar className="w-4 h-4 text-amber-600 shrink-0" />
                   <span>
-                    Booking Window: {formatDisplayDateTime(bookingStart)} to {formatDisplayDateTime(bookingEnd)}
+                    Booking Window: {formatWindowDisplay(bookingStart, bookingEnd)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-slate-600">
                   <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Meal Date: {mealDateStr}</span>
+                  <span>Meal Serving Date: {formatDisplayDate(mealDateStr)}</span>
                 </div>
               </div>
 

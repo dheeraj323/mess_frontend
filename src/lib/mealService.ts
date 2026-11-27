@@ -70,18 +70,35 @@ export function parseDateTime(dtStr?: string | Date): Date | null {
   if (!dtStr) return null;
   if (dtStr instanceof Date) return dtStr;
   try {
-    const formatted = String(dtStr).trim().replace(' ', 'T');
-    const d = new Date(formatted);
+    const str = String(dtStr).trim();
+    if (!str) return null;
+
+    // Bare date strings like "2026-11-28": parse directly as local calendar date
+    // to avoid UTC midnight shifting backwards in negative timezones
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+      const [year, month, day] = str.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    // Bare MySQL/local datetime strings like "2026-11-27 12:00:00" or "2026-11-27T12:00:00"
+    // have NO timezone info. The DB stores wall-clock (IST) time, so we must parse them
+    // as local time — NOT as UTC. new Date("YYYY-MM-DDTHH:mm:ss") is spec-defined as local
+    // time (without Z suffix), so we just normalise the space separator and leave it alone.
+    const normalised = str.replace(' ', 'T');
+
+    // If the string already has timezone info (Z, +05:30, etc.), parse as-is
+    // If it's a bare local datetime, parse as local by using Date constructor directly
+    const d = new Date(normalised);
     return isNaN(d.getTime()) ? null : d;
   } catch {
     return null;
   }
 }
 
-export function formatTimeDisplay(dtStr?: string): string {
+export function formatTimeDisplay(dtStr?: string | Date): string {
   if (!dtStr) return '--:--';
   const parsed = parseDateTime(dtStr);
-  if (!parsed) return dtStr;
+  if (!parsed) return String(dtStr);
   return parsed.toLocaleTimeString('en-IN', {
     hour: '2-digit',
     minute: '2-digit',
@@ -89,10 +106,21 @@ export function formatTimeDisplay(dtStr?: string): string {
   });
 }
 
-export function formatDisplayDateTime(dtStr?: string): string {
+export function formatDisplayDate(dtStr?: string | Date): string {
+  if (!dtStr) return '--';
+  const parsed = parseDateTime(dtStr);
+  if (!parsed) return String(dtStr);
+  return parsed.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+export function formatDisplayDateTime(dtStr?: string | Date): string {
   if (!dtStr) return 'Not configured';
   const parsed = parseDateTime(dtStr);
-  if (!parsed) return dtStr;
+  if (!parsed) return String(dtStr);
   return parsed.toLocaleString('en-IN', {
     day: '2-digit',
     month: 'short',
@@ -101,6 +129,57 @@ export function formatDisplayDateTime(dtStr?: string): string {
     minute: '2-digit',
     hour12: true,
   });
+}
+
+/**
+ * Synchronized window formatter:
+ * - If start and end are on the same day: "28 Nov, 07:30 am – 09:30 am"
+ * - If they span across days: "27 Nov, 08:00 pm – 28 Nov, 07:00 am"
+ */
+export function formatWindowDisplay(startStr?: string | Date, endStr?: string | Date): string {
+  if (!startStr && !endStr) return 'Not configured';
+  const start = parseDateTime(startStr);
+  const end = parseDateTime(endStr);
+
+  if (!start || !end) {
+    if (start) return formatDisplayDateTime(start);
+    if (end) return `Until ${formatDisplayDateTime(end)}`;
+    return '--:--';
+  }
+
+  const startTime = start.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+  const endTime = end.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+
+  const sameDay =
+    start.getFullYear() === end.getFullYear() &&
+    start.getMonth() === end.getMonth() &&
+    start.getDate() === end.getDate();
+
+  if (sameDay) {
+    const dateStr = start.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+    });
+    return `${dateStr}, ${startTime} – ${endTime}`;
+  }
+
+  const startDateStr = start.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+  });
+  const endDateStr = end.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+  });
+  return `${startDateStr}, ${startTime} – ${endDateStr}, ${endTime}`;
 }
 
 export function parseMealItems(rawItems: any): string[] {

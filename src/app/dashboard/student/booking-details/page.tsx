@@ -16,6 +16,8 @@ import {
   parseMealItems,
   formatDisplayDateTime,
   formatTimeDisplay,
+  formatDisplayDate,
+  formatWindowDisplay,
 } from '@/lib/mealService';
 import QRCode from 'react-qr-code';
 import {
@@ -170,19 +172,19 @@ function BookingDetailsContent() {
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                   <div className="flex items-center gap-1.5 text-slate-500 font-medium">
                     <Calendar className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Booking Date</span>
+                    <span>Meal Serving Date</span>
                   </div>
-                  <div className="font-bold text-slate-900">{bookingDate}</div>
+                  <div className="font-bold text-slate-900">{formatDisplayDate(bookingDate)}</div>
                 </div>
               )}
 
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                 <div className="flex items-center gap-1.5 text-slate-500 font-medium">
                   <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Meal Serving Time</span>
+                  <span>Meal Serving Window</span>
                 </div>
                 <div className="font-bold text-slate-900">
-                  {mealStart && mealEnd ? `${formatTimeDisplay(mealStart)} – ${formatTimeDisplay(mealEnd)}` : 'Scheduled Session'}
+                  {mealStart && mealEnd ? formatWindowDisplay(mealStart, mealEnd) : 'Scheduled Session'}
                 </div>
               </div>
 

@@ -250,7 +250,7 @@ export default function AdminMealSettingsPage() {
   const handleOpenCreateModal = () => {
     const now = new Date();
     const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-    const dateStr = tomorrow.toISOString().split('T')[0];
+    const dateStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
 
     setEditingMealId(null);
     setFormState({
@@ -375,11 +375,20 @@ export default function AdminMealSettingsPage() {
     return !hasErrors;
   };
 
-  const toIsoStr = (dateStr: string): string => {
-    if (!dateStr) return new Date().toISOString();
-    const formatted = dateStr.includes('T') ? dateStr : dateStr.replace(' ', 'T');
-    const d = new Date(formatted);
-    return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+  // Convert a datetime-local input string ("YYYY-MM-DDTHH:mm") to a plain local
+  // datetime string ("YYYY-MM-DDTHH:mm:ss") WITHOUT converting to UTC.
+  // The backend stores wall-clock (IST) times in a MySQL DATETIME column, so we
+  // must never call toISOString() here as that shifts the time by -5:30.
+  const toLocalDatetimeStr = (dateStr: string): string => {
+    if (!dateStr) {
+      // Fallback: current local time in YYYY-MM-DDTHH:mm:ss format
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:00`;
+    }
+    // datetime-local gives "YYYY-MM-DDTHH:mm" — just ensure seconds are present
+    const normalised = dateStr.includes('T') ? dateStr : dateStr.replace(' ', 'T');
+    return normalised.length === 16 ? normalised + ':00' : normalised.slice(0, 19);
   };
 
   // Create Handler (POST /admin/meal-settings/)
@@ -394,10 +403,10 @@ export default function AdminMealSettingsPage() {
     }
     setIsSubmitting(true);
 
-    const bookingStartIso = toIsoStr(formState.booking_start_at);
-    const bookingEndIso = toIsoStr(formState.booking_end_at);
-    const mealStartIso = toIsoStr(formState.meal_start_at);
-    const mealEndIso = toIsoStr(formState.meal_end_at);
+    const bookingStartIso = toLocalDatetimeStr(formState.booking_start_at);
+    const bookingEndIso = toLocalDatetimeStr(formState.booking_end_at);
+    const mealStartIso = toLocalDatetimeStr(formState.meal_start_at);
+    const mealEndIso = toLocalDatetimeStr(formState.meal_end_at);
 
     const payload = {
       mealType: formState.meal_type,
@@ -473,10 +482,10 @@ export default function AdminMealSettingsPage() {
     }
     setIsSubmitting(true);
 
-    const bookingStartIso = toIsoStr(formState.booking_start_at);
-    const bookingEndIso = toIsoStr(formState.booking_end_at);
-    const mealStartIso = toIsoStr(formState.meal_start_at);
-    const mealEndIso = toIsoStr(formState.meal_end_at);
+    const bookingStartIso = toLocalDatetimeStr(formState.booking_start_at);
+    const bookingEndIso = toLocalDatetimeStr(formState.booking_end_at);
+    const mealStartIso = toLocalDatetimeStr(formState.meal_start_at);
+    const mealEndIso = toLocalDatetimeStr(formState.meal_end_at);
 
     const payload = {
       mealType: formState.meal_type,
