@@ -90,9 +90,19 @@ export function loadRazorpayScript(): Promise<boolean> {
 export async function createRazorpayOrder(input: CreateOrderInput): Promise<CreateOrderResponse> {
   const url = `${getApiUrl()}/payments/create-order`;
 
+  const userIdNum = Number(input.userId);
+  const mealIdNum = Number(input.mealId);
+
+  if (!userIdNum || isNaN(userIdNum)) {
+    throw new Error(`Invalid userId for order creation: "${input.userId}". Please sign out and sign back in.`);
+  }
+  if (!mealIdNum || isNaN(mealIdNum)) {
+    throw new Error(`Invalid mealId for order creation: "${input.mealId}".`);
+  }
+
   const payload = {
-    userId: Number(input.userId) || input.userId,
-    mealId: Number(input.mealId) || input.mealId,
+    userId: userIdNum,
+    mealId: mealIdNum,
     expectedPrice: Number(input.expectedPrice),
   };
 
@@ -120,8 +130,8 @@ export async function verifyRazorpayPayment(input: VerifyPaymentInput): Promise<
   const url = `${getApiUrl()}/payments/verify`;
 
   const payload = {
-    userId: Number(input.userId) || input.userId,
-    mealId: Number(input.mealId) || input.mealId,
+    userId: Number(input.userId),
+    mealId: Number(input.mealId),
     gatewayOrderId: input.gatewayOrderId,
     gatewayPaymentId: input.gatewayPaymentId,
     razorpaySignature: input.razorpaySignature,

@@ -53,7 +53,8 @@ export default function MealSettingDetailsPage() {
   const mealId = (params?.mealId as string) || '2';
 
   const { user } = useUserStore();
-  const currentUserId = user?.user_id || user?.userId || user?.id || user?.auth_user_id || '15';
+  const rawUserId = user?.user_id || user?.userId || user?.id;
+  const currentUserId = rawUserId ? Number(rawUserId) : NaN;
 
   const [meal, setMeal] = useState<MealSetting | null>(null);
   const [isLoading, setIsLoading] = useState(true);

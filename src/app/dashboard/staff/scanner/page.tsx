@@ -1,36 +1,32 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { StaffShell } from '@/components/shells/StaffShell';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import {
   QrCode,
+  Camera,
+  CameraOff,
   Zap,
   ZapOff,
   CheckCircle2,
   XCircle,
   Loader2,
-  ShieldCheck,
   WifiOff,
-  KeyRound,
+  SwitchCamera,
+  Hash,
+  ChevronRight,
+  ShieldAlert,
+  BadgeCheck,
 } from 'lucide-react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
-export type CameraState =
-  | 'ready'
-  | 'verifying'
-  | 'network_error';
-
-export type InvalidReason =
-  | 'already_used'
-  | 'expired'
-  | 'wrong_date'
-  | 'payment_unsuccessful'
-  | 'invalid_token';
+type ScannerMode = 'camera' | 'manual';
+type CameraState = 'idle' | 'requesting' | 'active' | 'denied' | 'verifying' | 'network_error';
+type InvalidReason = 'already_used' | 'expired' | 'wrong_date' | 'payment_unsuccessful' | 'invalid_token';
 
 interface VerifiedStudent {
   userId: number;
@@ -48,323 +44,565 @@ interface VerifiedBooking {
   activeMealDate: string;
 }
 
+const INVALID_COPY: Record<InvalidReason, { title: string; desc: string; tag: string }> = {
+  already_used:         { title: 'Pass Already Used',       desc: 'This single-use pass was already consumed earlier today.',             tag: 'ALREADY USED' },
+  expired:              { title: 'Session Expired',          desc: 'The meal window has closed. This pass can no longer be accepted.',      tag: 'EXPIRED' },
+  wrong_date:           { title: 'Wrong Date',               desc: 'This pass is booked for a different date.',                            tag: 'DATE MISMATCH' },
+  payment_unsuccessful: { title: 'Payment Not Confirmed',    desc: 'Transaction is pending or failed. Student must retry payment.',        tag: 'UNPAID' },
+  invalid_token:        { title: 'Unrecognised QR',          desc: 'Token hash not found in the system. May be forged or expired.',       tag: 'INVALID' },
+};
+
 export default function StaffScannerPage() {
-  const [cameraState, setCameraState] = useState<CameraState>('ready');
-  const [flashlightOn, setFlashlightOn] = useState(false);
-  const [manualCode, setManualCode] = useState('');
+  const [mode, setMode]               = useState<ScannerMode>('camera');
+  const [cameraState, setCameraState] = useState<CameraState>('idle');
+  const [flashOn, setFlashOn]         = useState(false);
+  const [facingMode, setFacingMode]   = useState<'environment' | 'user'>('environment');
+  const [manualCode, setManualCode]   = useState('');
+  const [scannerActive, setScannerActive] = useState(false);
 
-  // Result modal state
-  const [resultModalOpen, setResultModalOpen] = useState(false);
-  const [scanResultType, setScanResultType] = useState<'valid' | 'invalid'>('valid');
+  const [modalOpen, setModalOpen]         = useState(false);
+  const [resultType, setResultType]       = useState<'valid' | 'invalid'>('valid');
   const [invalidReason, setInvalidReason] = useState<InvalidReason>('invalid_token');
-  const [verifiedStudent, setVerifiedStudent] = useState<VerifiedStudent | null>(null);
-  const [verifiedBooking, setVerifiedBooking] = useState<VerifiedBooking | null>(null);
-  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [student, setStudent]             = useState<VerifiedStudent | null>(null);
+  const [booking, setBooking]             = useState<VerifiedBooking | null>(null);
+  const [netError, setNetError]           = useState<string | null>(null);
 
-  const invalidDetails: Record<
-    InvalidReason,
-    { title: string; explanation: string; tag: string }
-  > = {
-    already_used: {
-      title: 'Pass Already Consumed',
-      explanation: 'This single-use meal pass was already validated today.',
-      tag: 'ALREADY USED',
-    },
-    expired: {
-      title: 'Meal Session Expired',
-      explanation: 'The meal serving window has ended. This pass is no longer valid.',
-      tag: 'EXPIRED',
-    },
-    wrong_date: {
-      title: 'Pass Date Mismatch',
-      explanation: 'This pass is booked for a different date and cannot be used today.',
-      tag: 'WRONG DATE',
-    },
-    payment_unsuccessful: {
-      title: 'Payment Pending / Failed',
-      explanation: 'The student\'s transaction is marked as Pending or Failed in Mess Database.',
-      tag: 'UNPAID',
-    },
-    invalid_token: {
-      title: 'Invalid QR Signature',
-      explanation: 'QR Code could not be verified. The token does not exist in the system.',
-      tag: 'INVALID SIGNATURE',
-    },
-  };
+  const videoRef      = useRef<HTMLVideoElement>(null);
+  const canvasRef     = useRef<HTMLCanvasElement>(null);
+  const streamRef     = useRef<MediaStream | null>(null);
+  const rafRef        = useRef<number | null>(null);
+  const lastRef       = useRef('');
+  const verifyingRef  = useRef(false);
 
-  const handleManualVerify = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const tokenHash = manualCode.trim();
-    if (!tokenHash) return;
-    await verifyToken(tokenHash);
-  };
-
-  const verifyToken = async (tokenHash: string) => {
+  // ── verify ────────────────────────────────────────────────────────────────
+  const verifyToken = useCallback(async (hash: string) => {
+    if (verifyingRef.current) return;
+    verifyingRef.current = true;
     setCameraState('verifying');
-    setVerifyError(null);
-    setVerifiedStudent(null);
-    setVerifiedBooking(null);
+    setNetError(null);
+    setStudent(null);
+    setBooking(null);
 
     try {
-      const res = await fetch(`${API_URL}/user/meal-bookings/verify-token`, {
+      const res  = await fetch(`${API_URL}/user/meal-bookings/verify-token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tokenHash }),
+        body: JSON.stringify({ tokenHash: hash }),
       });
-
       const data = await res.json();
-      setCameraState('ready');
+
+      setCameraState(scannerActive ? 'active' : 'idle');
 
       if (!res.ok || !data.success) {
-        setVerifyError(data.message || 'Verification failed');
-        setScanResultType('invalid');
+        setResultType('invalid');
         setInvalidReason('invalid_token');
-        setResultModalOpen(true);
+        setNetError(data.message || 'Verification failed');
+        setModalOpen(true);
         return;
       }
 
       if (data.valid) {
-        setScanResultType('valid');
-        setVerifiedStudent(data.student || null);
-        setVerifiedBooking(data.booking || null);
+        setResultType('valid');
+        setStudent(data.student ?? null);
+        setBooking(data.booking ?? null);
       } else {
-        setScanResultType('invalid');
-        const reason = (data.reason as InvalidReason) || 'invalid_token';
-        setInvalidReason(reason);
+        setResultType('invalid');
+        setInvalidReason((data.reason as InvalidReason) ?? 'invalid_token');
       }
-
-      setResultModalOpen(true);
-    } catch (err: any) {
+      setModalOpen(true);
+    } catch (e: any) {
       setCameraState('network_error');
-      setVerifyError(err.message || 'Network error');
+      setNetError(e.message ?? 'Network error');
+    } finally {
+      verifyingRef.current = false;
+      setTimeout(() => { lastRef.current = ''; }, 5000);
     }
+  }, [scannerActive]);
+
+  // ── scan loop ─────────────────────────────────────────────────────────────
+  const scanFrame = useCallback(async () => {
+    const video  = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas || video.readyState < 2) {
+      rafRef.current = requestAnimationFrame(scanFrame); return;
+    }
+    canvas.width  = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { rafRef.current = requestAnimationFrame(scanFrame); return; }
+
+    ctx.drawImage(video, 0, 0);
+    const img  = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const jsQR = (await import('jsqr')).default;
+    const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+
+    if (code?.data && code.data !== lastRef.current && !verifyingRef.current) {
+      lastRef.current = code.data;
+      await verifyToken(code.data);
+    }
+    rafRef.current = requestAnimationFrame(scanFrame);
+  }, [verifyToken]);
+
+  // ── camera on/off ─────────────────────────────────────────────────────────
+  const startCamera = useCallback(async () => {
+    // getUserMedia requires a secure context (HTTPS or localhost)
+    if (typeof window !== 'undefined' && !window.isSecureContext) {
+      setCameraState('denied');
+      setNetError('Camera requires HTTPS. Open the app via https:// or on localhost.');
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraState('denied');
+      setNetError('Your browser does not support camera access.');
+      return;
+    }
+
+    setCameraState('requesting');
+    setNetError(null);
+
+    // Try with ideal facingMode first (most permissive — works on all Android/iOS)
+    const tryGetStream = async (constraints: MediaStreamConstraints) =>
+      navigator.mediaDevices.getUserMedia(constraints);
+
+    let stream: MediaStream | null = null;
+    try {
+      // First attempt: rear camera, no strict resolution (ideal only)
+      stream = await tryGetStream({
+        video: { facingMode: { ideal: facingMode } },
+        audio: false,
+      });
+    } catch (e: any) {
+      if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') {
+        setCameraState('denied');
+        setNetError('Camera permission denied. Allow camera access in browser settings.');
+        return;
+      }
+      // Second attempt: any camera, no constraints at all
+      try {
+        stream = await tryGetStream({ video: true, audio: false });
+      } catch (e2: any) {
+        setCameraState(e2.name === 'NotAllowedError' ? 'denied' : 'idle');
+        setNetError(e2.message ?? 'Could not access camera');
+        return;
+      }
+    }
+
+    if (!stream) return;
+    streamRef.current = stream;
+
+    if (videoRef.current) {
+      videoRef.current.srcObject = stream;
+      try { await videoRef.current.play(); } catch { /* autoplay may be blocked */ }
+    }
+
+    // Torch (best-effort — not all devices support it)
+    if (flashOn) {
+      const t = stream.getVideoTracks()[0];
+      try {
+        if ((t.getCapabilities() as any)?.torch)
+          await (t.applyConstraints as any)({ advanced: [{ torch: true }] });
+      } catch { /* ignore torch errors */ }
+    }
+
+    setCameraState('active');
+    setScannerActive(true);
+    rafRef.current = requestAnimationFrame(scanFrame);
+  }, [facingMode, flashOn, scanFrame]);
+
+  const stopCamera = useCallback(() => {
+    if (rafRef.current)   { cancelAnimationFrame(rafRef.current); rafRef.current = null; }
+    streamRef.current?.getTracks().forEach(t => t.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setCameraState('idle');
+    setScannerActive(false);
+    lastRef.current = '';
+  }, []);
+
+  const toggleFlash = useCallback(async () => {
+    const next = !flashOn;
+    setFlashOn(next);
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (track && (track.getCapabilities() as any)?.torch)
+      await (track.applyConstraints as any)({ advanced: [{ torch: next }] });
+  }, [flashOn]);
+
+  const flipCamera = useCallback(() => {
+    stopCamera();
+    setFacingMode(f => f === 'environment' ? 'user' : 'environment');
+  }, [stopCamera]);
+
+  useEffect(() => () => stopCamera(), [stopCamera]);
+
+  const switchMode = (m: ScannerMode) => { if (m === 'manual') stopCamera(); setMode(m); };
+
+  const closeModal = () => { setModalOpen(false); setManualCode(''); };
+
+  const handleManual = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const h = manualCode.trim();
+    if (h) await verifyToken(h);
   };
 
-  const formatMealLabel = (booking: VerifiedBooking | null) => {
-    if (!booking) return 'Meal';
-    const type = booking.mealType || 'Meal';
-    return type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
+  const isScanning = cameraState === 'active' || cameraState === 'requesting';
+  const mealLabel  = (b: VerifiedBooking | null) => {
+    if (!b?.mealType) return 'Meal';
+    return b.mealType.charAt(0).toUpperCase() + b.mealType.slice(1).toLowerCase();
   };
 
   return (
     <StaffShell title="Gate Terminal A" subtitle="Visvesvaraya Mess · Gate 1 Entry">
-      <div className="space-y-6 pb-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-          {/* Left Column: Viewfinder area */}
-          <div className="bg-white text-slate-900 p-5 border border-slate-200 shadow-sm rounded-xl text-center space-y-4">
-            {/* Viewfinder Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <span className={`w-2 h-2 rounded-full ${cameraState === 'verifying' ? 'bg-amber-400 animate-pulse' : cameraState === 'network_error' ? 'bg-red-500' : 'bg-emerald-500'}`} />
-                <span className="text-xs font-bold tracking-wider text-slate-700 uppercase">
-                  {cameraState === 'ready' && 'MANUAL ENTRY READY'}
-                  {cameraState === 'verifying' && 'VERIFYING TOKEN...'}
-                  {cameraState === 'network_error' && 'CONNECTION ERROR'}
-                </span>
-              </div>
+
+      {/* ── Mode pill ─────────────────────────────────────────────────── */}
+      <div className="flex gap-1 mb-6 p-1 bg-slate-100 rounded-xl w-fit border border-slate-200">
+        {(['camera', 'manual'] as const).map(m => (
+          <button
+            key={m}
+            onClick={() => switchMode(m)}
+            className={`flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              mode === m ? 'bg-white text-slate-900 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            {m === 'camera' ? <Camera className="w-3.5 h-3.5" /> : <Hash className="w-3.5 h-3.5" />}
+            {m === 'camera' ? 'Camera Scan' : 'Manual Entry'}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
+
+        {/* ── Viewfinder (3 cols) ───────────────────────────────────────── */}
+        <div className="lg:col-span-3 rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-900">
+
+          {/* Top bar */}
+          <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+            <div className="flex items-center gap-2.5">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${
+                cameraState === 'active'   ? 'bg-emerald-400 animate-pulse' :
+                cameraState === 'verifying'? 'bg-amber-400 animate-pulse'   :
+                cameraState === 'denied' || cameraState === 'network_error' ? 'bg-red-400' :
+                'bg-slate-600'
+              }`} />
+              <span className="text-[11px] font-bold tracking-widest text-slate-400 uppercase">
+                {cameraState === 'idle'          && 'STANDBY'}
+                {cameraState === 'requesting'    && 'INITIALISING…'}
+                {cameraState === 'active'        && 'LIVE · SCANNING'}
+                {cameraState === 'verifying'     && 'VERIFYING TOKEN'}
+                {cameraState === 'denied'        && 'PERMISSION DENIED'}
+                {cameraState === 'network_error' && 'CONNECTION LOST'}
+              </span>
+            </div>
+
+            <div className="flex gap-1.5">
+              {isScanning && (
+                <button
+                  onClick={flipCamera}
+                  className="p-1.5 rounded-lg bg-white/10 text-slate-300 hover:bg-white/20 transition-colors cursor-pointer"
+                  title="Flip camera"
+                >
+                  <SwitchCamera className="w-4 h-4" />
+                </button>
+              )}
               <button
-                onClick={() => setFlashlightOn(!flashlightOn)}
+                onClick={toggleFlash}
+                disabled={!isScanning}
                 className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                  flashlightOn ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200'
+                  flashOn
+                    ? 'bg-amber-400 text-slate-900'
+                    : 'bg-white/10 text-slate-400 hover:bg-white/20 disabled:opacity-30 disabled:cursor-not-allowed'
                 }`}
-                title="Toggle Torch"
+                title="Torch"
               >
-                {flashlightOn ? <Zap className="w-4 h-4" /> : <ZapOff className="w-4 h-4" />}
+                {flashOn ? <Zap className="w-4 h-4" /> : <ZapOff className="w-4 h-4" />}
               </button>
-            </div>
-
-            {/* Viewport Frame */}
-            <div className="relative w-56 h-56 sm:w-64 sm:h-64 mx-auto border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center bg-slate-50 overflow-hidden">
-              {flashlightOn && <div className="absolute inset-0 bg-yellow-400/20 pointer-events-none" />}
-
-              {cameraState === 'ready' && (
-                <div className="text-center space-y-3">
-                  <QrCode className="w-16 h-16 text-slate-400 mx-auto" />
-                  <p className="text-xs text-slate-500 font-medium px-4">
-                    Enter the token hash from the student&apos;s QR pass below
-                  </p>
-                </div>
-              )}
-
-              {cameraState === 'verifying' && (
-                <div className="space-y-2 text-center">
-                  <Loader2 className="w-8 h-8 text-emerald-600 animate-spin mx-auto" />
-                  <p className="text-xs font-bold text-slate-900">Verifying Token...</p>
-                  <p className="text-[11px] text-slate-500">Checking campus database</p>
-                </div>
-              )}
-
-              {cameraState === 'network_error' && (
-                <div className="space-y-2 text-center p-4">
-                  <WifiOff className="w-8 h-8 text-red-500 mx-auto" />
-                  <p className="text-xs font-bold text-slate-900">Gateway Timeout</p>
-                  <Button size="sm" variant="danger" onClick={() => setCameraState('ready')}>
-                    Retry
-                  </Button>
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
-              <span>Turnstile: Station A</span>
-              <span className="font-mono text-emerald-700 font-semibold">Gate Terminal</span>
             </div>
           </div>
 
-          {/* Right Column: Manual Code Input */}
-          <div className="space-y-4">
-            <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-xl space-y-2.5 text-left">
-              <div className="flex items-center gap-2 text-slate-900">
-                <KeyRound className="w-4 h-4 text-slate-500" />
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Manual Token Verification
-                </h4>
+          {/* Video area */}
+          <div className="relative aspect-square sm:aspect-video w-full bg-slate-950 flex items-center justify-center overflow-hidden">
+            <video
+              ref={videoRef}
+              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+                cameraState === 'active' ? 'opacity-100' : 'opacity-0'
+              }`}
+              playsInline muted
+            />
+            <canvas ref={canvasRef} className="hidden" />
+
+            {/* Corner brackets */}
+            {cameraState === 'active' && (
+              <div className="absolute inset-6 pointer-events-none">
+                <span className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-emerald-400 rounded-tl-sm" />
+                <span className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-emerald-400 rounded-tr-sm" />
+                <span className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-emerald-400 rounded-bl-sm" />
+                <span className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-emerald-400 rounded-br-sm" />
+                <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-px bg-gradient-to-r from-transparent via-emerald-400 to-transparent animate-pulse" />
               </div>
-              <p className="text-[11px] text-slate-500">
-                Enter the full token hash from the student&apos;s QR page or ask them to copy it.
-              </p>
-              <form onSubmit={handleManualVerify} className="flex gap-2">
-                <Input
-                  placeholder="Paste token hash here..."
-                  value={manualCode}
-                  onChange={(e) => setManualCode(e.target.value)}
-                  className="font-mono text-xs bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus:border-emerald-500"
-                />
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  size="md"
-                  disabled={cameraState === 'verifying' || !manualCode.trim()}
+            )}
+
+            {/* Verifying overlay */}
+            {cameraState === 'verifying' && (
+              <div className="absolute inset-0 bg-slate-950/75 flex flex-col items-center justify-center gap-3 z-10 backdrop-blur-sm">
+                <div className="w-14 h-14 rounded-full border-2 border-emerald-500/30 flex items-center justify-center">
+                  <Loader2 className="w-7 h-7 text-emerald-400 animate-spin" />
+                </div>
+                <div className="text-center">
+                  <p className="text-sm font-bold text-white">Verifying…</p>
+                  <p className="text-xs text-slate-400 mt-0.5">Checking campus database</p>
+                </div>
+              </div>
+            )}
+
+            {/* Idle / manual placeholder */}
+            {(cameraState === 'idle' || mode === 'manual') && (
+              <div className="text-center space-y-3 px-6">
+                {mode === 'camera' ? (
+                  <>
+                    <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto">
+                      <Camera className="w-8 h-8 text-slate-500" />
+                    </div>
+                    <p className="text-sm text-slate-500 font-medium">Camera is off</p>
+                    <p className="text-xs text-slate-600">Press Start Camera to begin scanning</p>
+                  </>
+                ) : (
+                  <>
+                    <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto">
+                      <QrCode className="w-8 h-8 text-slate-600" />
+                    </div>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Switch to Camera mode<br />or enter the hash manually →
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* Requesting */}
+            {cameraState === 'requesting' && (
+              <div className="text-center space-y-3">
+                <Loader2 className="w-8 h-8 text-emerald-400 animate-spin mx-auto" />
+                <p className="text-sm font-semibold text-white">Requesting camera…</p>
+              </div>
+            )}
+
+            {/* Denied */}
+            {cameraState === 'denied' && (
+              <div className="text-center space-y-3 px-8">
+                <CameraOff className="w-8 h-8 text-red-400 mx-auto" />
+                <p className="text-sm font-bold text-white">Camera access denied</p>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  {netError ?? 'Allow camera access in your browser settings, then try again.'}
+                </p>
+                <button
+                  onClick={() => { setCameraState('idle'); setNetError(null); }}
+                  className="text-xs font-semibold text-emerald-400 underline underline-offset-2 cursor-pointer"
                 >
-                  {cameraState === 'verifying' ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    'Verify'
-                  )}
-                </Button>
-              </form>
-              {verifyError && (
-                <p className="text-xs text-red-600 font-medium">{verifyError}</p>
+                  Dismiss
+                </button>
+              </div>
+            )}
+
+            {/* Network error */}
+            {cameraState === 'network_error' && (
+              <div className="text-center space-y-3 px-8">
+                <WifiOff className="w-8 h-8 text-red-400 mx-auto" />
+                <p className="text-sm font-bold text-white">Backend unreachable</p>
+                <p className="text-xs text-slate-400 mb-2">{netError}</p>
+                <button
+                  onClick={() => setCameraState(scannerActive ? 'active' : 'idle')}
+                  className="text-xs font-semibold text-emerald-400 underline underline-offset-2 cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Camera toggle button */}
+          {mode === 'camera' && (
+            <div className="p-4 border-t border-white/10">
+              {!isScanning ? (
+                <button
+                  onClick={startCamera}
+                  disabled={cameraState === 'verifying'}
+                  className="w-full flex items-center justify-center gap-2.5 h-11 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-xl transition-colors cursor-pointer"
+                >
+                  <Camera className="w-4 h-4" />
+                  Start Camera
+                </button>
+              ) : (
+                <button
+                  onClick={stopCamera}
+                  disabled={cameraState === 'verifying'}
+                  className="w-full flex items-center justify-center gap-2.5 h-11 bg-white/10 hover:bg-white/20 active:bg-white/5 disabled:opacity-50 disabled:cursor-not-allowed text-slate-200 font-semibold text-sm rounded-xl transition-colors cursor-pointer border border-white/10"
+                >
+                  <CameraOff className="w-4 h-4" />
+                  Stop Camera
+                </button>
               )}
             </div>
+          )}
+        </div>
 
-            {/* Info box */}
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-left">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  How to Verify
-                </h4>
-              </div>
-              <ol className="text-[11px] text-slate-600 space-y-1 list-decimal list-inside">
-                <li>Ask the student to open their <strong>QR Pass</strong> page</li>
-                <li>Have them tap the <strong>copy</strong> button on their token</li>
-                <li>Paste the token hash in the field above and tap <strong>Verify</strong></li>
-                <li>Green result = admit. Red result = deny entry.</li>
-              </ol>
+        {/* ── Right panel (2 cols) ──────────────────────────────────────── */}
+        <div className="lg:col-span-2 space-y-4">
+
+          {/* Manual hash entry */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Manual Token Entry</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Ask the student to copy their token hash from the QR page.
+              </p>
             </div>
+
+            <form onSubmit={handleManual} className="space-y-3">
+              <Input
+                placeholder="Paste 64-char token hash…"
+                value={manualCode}
+                onChange={e => setManualCode(e.target.value)}
+                className="font-mono text-xs"
+              />
+              <button
+                type="submit"
+                disabled={cameraState === 'verifying' || !manualCode.trim()}
+                className="w-full h-10 flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 active:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+              >
+                {cameraState === 'verifying'
+                  ? <><Loader2 className="w-4 h-4 animate-spin" /><span>Verifying…</span></>
+                  : <><ChevronRight className="w-4 h-4" /><span>Verify Token</span></>
+                }
+              </button>
+            </form>
+
+            {netError && mode === 'manual' && (
+              <p className="text-xs text-red-600 font-medium bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+                {netError}
+              </p>
+            )}
+          </div>
+
+          {/* How it works */}
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-3">
+            <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">How to Verify</h3>
+            <ol className="space-y-2.5">
+              {[
+                { step: '1', text: 'Start the camera and point it at the student\'s QR pass — scanning is automatic.' },
+                { step: '2', text: 'Or switch to Manual Entry and ask the student to copy their token hash.' },
+                { step: '3', text: 'Green result = admit. Red result = turn away at gate.' },
+              ].map(({ step, text }) => (
+                <li key={step} className="flex gap-3 items-start">
+                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                    {step}
+                  </span>
+                  <span className="text-xs text-slate-600 leading-relaxed">{text}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          {/* Station info */}
+          <div className="flex items-center justify-between text-[11px] text-slate-400 px-1">
+            <span>Turnstile · Station A</span>
+            <span className="font-mono text-emerald-600 font-semibold">Gate Terminal</span>
           </div>
         </div>
       </div>
 
-      {/* RESULT MODAL */}
-      <Modal isOpen={resultModalOpen} onClose={() => setResultModalOpen(false)} maxWidth="md">
-        {scanResultType === 'valid' ? (
-          /* VALID — ACCESS GRANTED */
-          <div className="text-center space-y-4 py-2">
-            <div className="w-14 h-14 bg-emerald-600 text-white rounded-full flex items-center justify-center mx-auto shadow-xs">
-              <CheckCircle2 className="w-8 h-8" />
+      {/* ── Result modal ──────────────────────────────────────────────────── */}
+      <Modal isOpen={modalOpen} onClose={closeModal} maxWidth="sm">
+        {resultType === 'valid' ? (
+          <div className="space-y-5">
+            {/* Success header */}
+            <div className="flex flex-col items-center text-center gap-3 pt-2">
+              <div className="w-16 h-16 rounded-full bg-emerald-50 border-2 border-emerald-200 flex items-center justify-center">
+                <BadgeCheck className="w-9 h-9 text-emerald-600" />
+              </div>
+              <div>
+                <span className="inline-block px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold tracking-widest rounded-full uppercase mb-2">
+                  ADMISSION GRANTED
+                </span>
+                <h2 className="text-xl font-black text-slate-900 tracking-tight">Entry Permitted</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Pass validated at Station A</p>
+              </div>
             </div>
 
-            <div className="space-y-1">
-              <span className="px-3 py-0.5 bg-emerald-50 text-emerald-800 font-bold text-xs rounded-md uppercase border border-emerald-200 inline-block">
-                PASS VALIDATED · ADMISSION GRANTED
-              </span>
-              <h2 className="text-xl font-bold text-slate-900 pt-1">Entry Permitted</h2>
-              <p className="text-xs text-slate-500">Verified at Station A Gate Turnstile</p>
-            </div>
-
-            {/* Student & booking info */}
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-3 text-left">
-              {verifiedStudent && (
-                <div className="pb-3 border-b border-slate-200">
-                  <h3 className="text-sm font-bold text-slate-900">{verifiedStudent.name || 'Student'}</h3>
-                  <p className="text-xs font-mono text-blue-600">{verifiedStudent.rollNumber || '—'}</p>
-                  {verifiedStudent.phoneNumber && (
-                    <p className="text-[11px] text-slate-500">{verifiedStudent.phoneNumber}</p>
+            {/* Student card */}
+            <div className="bg-slate-50 border border-slate-200 rounded-xl divide-y divide-slate-100">
+              {student && (
+                <div className="px-4 py-3">
+                  <p className="text-sm font-bold text-slate-900">{student.name ?? 'Student'}</p>
+                  <p className="text-xs font-mono text-slate-500 mt-0.5">{student.rollNumber ?? '—'}</p>
+                  {student.phoneNumber && (
+                    <p className="text-[11px] text-slate-400 mt-0.5">{student.phoneNumber}</p>
                   )}
                 </div>
               )}
-
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Meal Session</span>
-                  <span className="font-semibold text-slate-900">{formatMealLabel(verifiedBooking)}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Booking Ref</span>
-                  <span className="font-mono font-semibold text-blue-600">{verifiedBooking?.bookingRef || '—'}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Meal Date</span>
-                  <span className="font-semibold text-slate-900">{verifiedBooking?.activeMealDate || '—'}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Status</span>
-                  <span className="font-semibold text-emerald-700">Validated ✓</span>
-                </div>
+              <div className="grid grid-cols-2 gap-px">
+                {[
+                  { label: 'Meal',       value: mealLabel(booking) },
+                  { label: 'Booking Ref', value: booking?.bookingRef ?? '—' },
+                  { label: 'Date',       value: booking?.activeMealDate ?? '—' },
+                  { label: 'Status',     value: 'Validated ✓', green: true },
+                ].map(({ label, value, green }) => (
+                  <div key={label} className="px-4 py-3">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{label}</p>
+                    <p className={`text-xs font-semibold mt-0.5 ${green ? 'text-emerald-700' : 'text-slate-900'}`}>{value}</p>
+                  </div>
+                ))}
               </div>
             </div>
 
-            <Button
-              fullWidth
-              variant="secondary"
-              size="md"
-              leftIcon={<QrCode className="w-4 h-4" />}
-              onClick={() => { setResultModalOpen(false); setManualCode(''); }}
+            <button
+              onClick={closeModal}
+              className="w-full h-11 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl transition-colors cursor-pointer"
             >
+              <QrCode className="w-4 h-4" />
               Scan Next Student
-            </Button>
+            </button>
           </div>
         ) : (
-          /* INVALID — ACCESS DENIED */
-          <div className="text-center space-y-4 py-2">
-            <div className="w-14 h-14 bg-red-600 text-white rounded-full flex items-center justify-center mx-auto shadow-xs">
-              <XCircle className="w-8 h-8" />
-            </div>
-
-            <div className="space-y-1">
-              <span className="px-3 py-0.5 bg-red-50 text-red-800 font-bold text-xs rounded-md uppercase border border-red-200 inline-block">
-                ACCESS DENIED · DO NOT ADMIT
-              </span>
-              <h2 className="text-xl font-bold text-slate-900 pt-1">
-                {invalidDetails[invalidReason].title}
-              </h2>
-              <p className="text-xs text-red-600">
-                {invalidDetails[invalidReason].explanation}
-              </p>
-            </div>
-
-            <div className="p-4 bg-red-50/50 border border-red-200 rounded-lg space-y-2 text-left text-xs">
-              <div className="flex justify-between text-red-950 font-bold pb-2 border-b border-red-200">
-                <span>Denial Category:</span>
-                <span className="font-mono">{invalidDetails[invalidReason].tag}</span>
+          <div className="space-y-5">
+            {/* Denied header */}
+            <div className="flex flex-col items-center text-center gap-3 pt-2">
+              <div className="w-16 h-16 rounded-full bg-red-50 border-2 border-red-200 flex items-center justify-center">
+                <ShieldAlert className="w-9 h-9 text-red-600" />
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Turnstile Action:</span>
-                <span className="font-bold text-red-600">Turn Away at Gate</span>
+              <div>
+                <span className="inline-block px-2.5 py-0.5 bg-red-100 text-red-800 text-[10px] font-bold tracking-widest rounded-full uppercase mb-2">
+                  ACCESS DENIED
+                </span>
+                <h2 className="text-xl font-black text-slate-900 tracking-tight">
+                  {INVALID_COPY[invalidReason].title}
+                </h2>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  {INVALID_COPY[invalidReason].desc}
+                </p>
               </div>
             </div>
 
-            <Button
-              fullWidth
-              variant="danger"
-              size="md"
-              leftIcon={<QrCode className="w-4 h-4" />}
-              onClick={() => { setResultModalOpen(false); setManualCode(''); }}
+            {/* Denial detail */}
+            <div className="bg-red-50 border border-red-100 rounded-xl divide-y divide-red-100">
+              <div className="flex items-center justify-between px-4 py-3">
+                <span className="text-xs font-semibold text-slate-600">Denial Category</span>
+                <span className="font-mono text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded">
+                  {INVALID_COPY[invalidReason].tag}
+                </span>
+              </div>
+              <div className="flex items-center justify-between px-4 py-3">
+                <span className="text-xs font-semibold text-slate-600">Gate Action</span>
+                <span className="text-xs font-bold text-red-700">Turn Away</span>
+              </div>
+            </div>
+
+            <button
+              onClick={closeModal}
+              className="w-full h-11 flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl transition-colors cursor-pointer"
             >
+              <XCircle className="w-4 h-4" />
               Scan Next Pass
-            </Button>
+            </button>
           </div>
         )}
       </Modal>
