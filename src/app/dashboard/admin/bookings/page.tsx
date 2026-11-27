@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AdminShell } from '@/components/shells/AdminShell';
 import { Card } from '@/components/ui/Card';
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/components/ui/Table';
@@ -9,20 +9,58 @@ import { Search } from '@/components/ui/Search';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { mockBookings } from '@/data/mockData';
 import { Download, Eye, ChevronLeft, ChevronRight, CalendarCheck, RefreshCw } from 'lucide-react';
 
+interface Booking {
+  id: string;
+  bookingRef: string;
+  studentName: string;
+  rollNumber: string;
+  hostel: string;
+  mealType: string;
+  date: string;
+  status: string;
+  amountPaid: string | number;
+}
+
 export default function AdminBookingsPage() {
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [mealFilter, setMealFilter] = useState('ALL');
   const [tokenStatusFilter, setTokenStatusFilter] = useState('ALL');
-  const [paymentStatusFilter, setPaymentStatusFilter] = useState('ALL');
 
-  const filtered = mockBookings.filter((b) => {
+  const getApiUrl = () =>
+    (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+
+  const fetchBookings = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const response = await fetch(`${getApiUrl()}/admin/bookings`);
+      if (response.ok) {
+        const data = await response.json();
+        const list = Array.isArray(data?.data) ? data.data : [];
+        setBookings(list);
+      } else {
+        setBookings([]);
+      }
+    } catch (err) {
+      console.warn('[AdminBookingsPage] Error loading bookings:', err);
+      setBookings([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchBookings();
+  }, [fetchBookings]);
+
+  const filtered = bookings.filter((b) => {
     const matchesSearch =
-      b.studentName.toLowerCase().includes(search.toLowerCase()) ||
-      b.rollNumber.toLowerCase().includes(search.toLowerCase()) ||
-      b.bookingRef.toLowerCase().includes(search.toLowerCase());
+      (b.studentName || '').toLowerCase().includes(search.toLowerCase()) ||
+      (b.rollNumber || '').toLowerCase().includes(search.toLowerCase()) ||
+      (b.bookingRef || '').toLowerCase().includes(search.toLowerCase());
     const matchesMeal = mealFilter === 'ALL' || b.mealType === mealFilter;
     const matchesTokenStatus = tokenStatusFilter === 'ALL' || b.status === tokenStatusFilter;
     return matchesSearch && matchesMeal && matchesTokenStatus;
@@ -53,6 +91,7 @@ export default function AdminBookingsPage() {
                   { value: 'ALL', label: 'All Meals' },
                   { value: 'Breakfast', label: 'Breakfast' },
                   { value: 'Lunch', label: 'Lunch' },
+                  { value: 'Snacks', label: 'Snacks' },
                   { value: 'Dinner', label: 'Dinner' },
                 ]}
               />
@@ -69,14 +108,25 @@ export default function AdminBookingsPage() {
                 ]}
               />
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+              onClick={fetchBookings}
+              disabled={isLoading}
+            >
+              Refresh
+            </Button>
             <Button variant="outline" size="md" leftIcon={<Download className="w-4 h-4" />}>
               Export CSV
             </Button>
           </div>
         </div>
 
-        {/* Table View / Empty State */}
-        {filtered.length > 0 ? (
+        {/* Table View / Loading / Empty State */}
+        {isLoading ? (
+          <div className="p-8 text-center text-xs text-slate-500">Loading bookings...</div>
+        ) : filtered.length > 0 ? (
           <>
             <Table>
               <TableHeader>
@@ -144,7 +194,11 @@ export default function AdminBookingsPage() {
           <EmptyState
             icon={<CalendarCheck className="w-10 h-10" />}
             title="No Bookings Found"
-            description={`No booking matched your search query "${search}".`}
+            description={
+              search
+                ? `No booking matched your search query "${search}".`
+                : 'No booking records are currently available.'
+            }
             action={
               <Button
                 variant="outline"

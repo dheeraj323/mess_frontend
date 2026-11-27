@@ -44,7 +44,7 @@ export default function AdminPaymentsPage() {
 
         if (response.ok) {
           const data = await response.json();
-          const list = Array.isArray(data) ? data : data?.data || data?.payments || [];
+          const list = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : data?.payments || [];
           setPayments(list);
         } else {
           setPayments([]);

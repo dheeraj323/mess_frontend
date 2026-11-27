@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { AdminShell } from '@/components/shells/AdminShell';
@@ -10,23 +10,132 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Tabs } from '@/components/ui/Tabs';
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/components/ui/Table';
-import { mockStudents, mockBookings, mockPayments, mockTokenAttempts } from '@/data/mockData';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, RefreshCw } from 'lucide-react';
+
+interface StudentData {
+  id: string;
+  userId: number;
+  rollNumber: string;
+  name: string;
+  email: string;
+  phone: string;
+  hostel: string;
+  roomNumber: string;
+  mealPlan: string;
+  avatarUrl: string;
+  status: string;
+  joinedDate: string;
+}
+
+interface BookingRecord {
+  id: string;
+  bookingRef: string;
+  mealType: string;
+  date: string;
+  status: string;
+  amountPaid: string | number;
+}
+
+interface PaymentRecord {
+  id: string;
+  transactionId: string;
+  purpose: string;
+  timestamp: string;
+  amount: string | number;
+  paymentMethod: string;
+  status: string;
+}
+
+interface TokenRecord {
+  id: string;
+  tokenCode: string;
+  mealType: string;
+  scannedAt: string;
+  status: string;
+}
 
 export default function AdminStudentDetailPage() {
   const params = useParams();
-  const studentId = (params?.id as string) || 'std_101';
-  const [student, setStudent] = useState(
-    mockStudents.find((s) => s.id === studentId) || mockStudents[0]
-  );
+  const userId = params?.id as string;
+
+  const [student, setStudent] = useState<StudentData | null>(null);
+  const [bookings, setBookings] = useState<BookingRecord[]>([]);
+  const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [tokenAttempts, setTokenAttempts] = useState<TokenRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('info');
 
-  const toggleAccountStatus = () => {
-    setStudent({
-      ...student,
-      status: student.status === 'Active' ? 'Suspended' : 'Active',
-    });
+  const getApiUrl = () =>
+    (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+
+  const fetchStudentData = useCallback(async () => {
+    if (!userId) return;
+    setIsLoading(true);
+    try {
+      const response = await fetch(`${getApiUrl()}/admin/students/${userId}`);
+      if (response.ok) {
+        const data = await response.json();
+        const payload = data?.data;
+        setStudent(payload?.student || null);
+        setBookings(payload?.bookings || []);
+        setPayments(payload?.payments || []);
+        setTokenAttempts(payload?.tokenAttempts || []);
+      }
+    } catch (err) {
+      console.warn('[AdminStudentDetail] Error loading student:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    fetchStudentData();
+  }, [fetchStudentData]);
+
+  const toggleAccountStatus = async () => {
+    if (!student) return;
+    const newStatus = student.status === 'Active' ? 'suspended' : 'active';
+    try {
+      const response = await fetch(`${getApiUrl()}/admin/students/${student.userId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (response.ok) {
+        setStudent({
+          ...student,
+          status: newStatus === 'active' ? 'Active' : 'Suspended',
+        });
+      }
+    } catch (err) {
+      console.warn('[AdminStudentDetail] Error updating status:', err);
+    }
   };
+
+  if (isLoading) {
+    return (
+      <AdminShell title="Student Detail" subtitle="Loading...">
+        <div className="flex items-center justify-center py-20">
+          <RefreshCw className="h-6 w-6 animate-spin text-blue-600" />
+        </div>
+      </AdminShell>
+    );
+  }
+
+  if (!student) {
+    return (
+      <AdminShell title="Student Not Found" subtitle="">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-8 text-center text-sm text-red-600">
+          Student with ID {userId} could not be loaded.
+        </div>
+        <Link href="/dashboard/admin/students">
+          <Button variant="ghost" size="sm" leftIcon={<ArrowLeft className="w-4 h-4" />} className="mt-4">
+            Back to Directory
+          </Button>
+        </Link>
+      </AdminShell>
+    );
+  }
 
   return (
     <AdminShell
@@ -67,8 +176,16 @@ export default function AdminStudentDetailPage() {
                 <span className="font-semibold text-gray-900">{student.roomNumber}</span>
               </div>
               <div className="flex items-center justify-between text-gray-600">
-                <span>Meal Subscription:</span>
-                <span className="font-semibold text-gray-900">{student.mealPlan}</span>
+                <span>Email:</span>
+                <span className="font-semibold text-gray-900 truncate max-w-[150px]">{student.email}</span>
+              </div>
+              <div className="flex items-center justify-between text-gray-600">
+                <span>Phone:</span>
+                <span className="font-semibold text-gray-900">{student.phone}</span>
+              </div>
+              <div className="flex items-center justify-between text-gray-600">
+                <span>Joined:</span>
+                <span className="font-semibold text-gray-900">{student.joinedDate}</span>
               </div>
             </div>
 
@@ -87,9 +204,9 @@ export default function AdminStudentDetailPage() {
             <Tabs
               tabs={[
                 { id: 'info', label: 'Information' },
-                { id: 'bookings', label: 'Booking History', count: mockBookings.length },
-                { id: 'payments', label: 'Payment History', count: mockPayments.length },
-                { id: 'tokens', label: 'Token History', count: mockTokenAttempts.length },
+                { id: 'bookings', label: 'Booking History', count: bookings.length },
+                { id: 'payments', label: 'Payment History', count: payments.length },
+                { id: 'tokens', label: 'Token History', count: tokenAttempts.length },
               ]}
               activeTab={activeTab}
               onChange={setActiveTab}
@@ -104,11 +221,11 @@ export default function AdminStudentDetailPage() {
                   <div className="grid grid-cols-2 gap-3 p-3 bg-gray-50 border border-gray-200 rounded-xl">
                     <div>
                       <span className="text-gray-500 block text-[10px] uppercase font-semibold">Email Address</span>
-                      <span className="font-semibold text-gray-900">{student.email}</span>
+                      <span className="font-semibold text-gray-900">{student.email || 'N/A'}</span>
                     </div>
                     <div>
                       <span className="text-gray-500 block text-[10px] uppercase font-semibold">Phone Number</span>
-                      <span className="font-semibold text-gray-900">{student.phone}</span>
+                      <span className="font-semibold text-gray-900">{student.phone || 'N/A'}</span>
                     </div>
                     <div>
                       <span className="text-gray-500 block text-[10px] uppercase font-semibold">Hostel Block</span>
@@ -117,6 +234,14 @@ export default function AdminStudentDetailPage() {
                     <div>
                       <span className="text-gray-500 block text-[10px] uppercase font-semibold">Room</span>
                       <span className="font-semibold text-gray-900">{student.roomNumber}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 block text-[10px] uppercase font-semibold">Roll Number</span>
+                      <span className="font-semibold text-gray-900 font-mono">{student.rollNumber}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 block text-[10px] uppercase font-semibold">Account Status</span>
+                      <span className="font-semibold text-gray-900">{student.status}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -128,30 +253,36 @@ export default function AdminStudentDetailPage() {
               <Card>
                 <CardHeader title="Meal Booking History" subtitle="Issued passes for student" />
                 <CardContent className="pt-1">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Ref</TableHead>
-                        <TableHead>Meal</TableHead>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Amount</TableHead>
-                        <TableHead>Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {mockBookings.map((b) => (
-                        <TableRow key={b.id}>
-                          <TableCell className="font-mono text-xs font-semibold text-blue-700">{b.bookingRef}</TableCell>
-                          <TableCell><Badge variant="primary" size="sm">{b.mealType}</Badge></TableCell>
-                          <TableCell className="text-xs text-gray-600">{b.date}</TableCell>
-                          <TableCell className="font-semibold text-gray-900">₹{b.amountPaid}</TableCell>
-                          <TableCell>
-                            <Badge variant={b.status === 'Booked' ? 'secondary' : 'neutral'}>{b.status}</Badge>
-                          </TableCell>
+                  {bookings.length === 0 ? (
+                    <p className="text-xs text-gray-500 py-4 text-center">No booking records found.</p>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Ref</TableHead>
+                          <TableHead>Meal</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead>Amount</TableHead>
+                          <TableHead>Status</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                      </TableHeader>
+                      <TableBody>
+                        {bookings.map((b) => (
+                          <TableRow key={b.id}>
+                            <TableCell className="font-mono text-xs font-semibold text-blue-700">{b.bookingRef}</TableCell>
+                            <TableCell><Badge variant="primary" size="sm">{b.mealType}</Badge></TableCell>
+                            <TableCell className="text-xs text-gray-600">{b.date}</TableCell>
+                            <TableCell className="font-semibold text-gray-900">₹{b.amountPaid}</TableCell>
+                            <TableCell>
+                              <Badge variant={b.status === 'Booked' ? 'secondary' : b.status === 'Consumed' ? 'neutral' : 'error'}>
+                                {b.status}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
                 </CardContent>
               </Card>
             )}
@@ -161,28 +292,32 @@ export default function AdminStudentDetailPage() {
               <Card>
                 <CardHeader title="Payment History" subtitle="Meal booking and plan payments" />
                 <CardContent className="pt-1">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Txn ID</TableHead>
-                        <TableHead>Purpose</TableHead>
-                        <TableHead>Timestamp</TableHead>
-                        <TableHead>Amount</TableHead>
-                        <TableHead>Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {mockPayments.map((p) => (
-                        <TableRow key={p.id}>
-                          <TableCell className="font-mono text-xs text-gray-900">{p.transactionId}</TableCell>
-                          <TableCell className="text-xs font-semibold text-gray-900">{p.purpose}</TableCell>
-                          <TableCell className="text-xs text-gray-600">{p.timestamp}</TableCell>
-                          <TableCell className="font-semibold text-emerald-700">₹{p.amount}</TableCell>
-                          <TableCell><Badge variant="secondary">{p.status}</Badge></TableCell>
+                  {payments.length === 0 ? (
+                    <p className="text-xs text-gray-500 py-4 text-center">No payment records found.</p>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Txn ID</TableHead>
+                          <TableHead>Purpose</TableHead>
+                          <TableHead>Timestamp</TableHead>
+                          <TableHead>Amount</TableHead>
+                          <TableHead>Status</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                      </TableHeader>
+                      <TableBody>
+                        {payments.map((p) => (
+                          <TableRow key={p.id}>
+                            <TableCell className="font-mono text-xs text-gray-900">{p.transactionId}</TableCell>
+                            <TableCell className="text-xs font-semibold text-gray-900">{p.purpose}</TableCell>
+                            <TableCell className="text-xs text-gray-600">{p.timestamp}</TableCell>
+                            <TableCell className="font-semibold text-emerald-700">₹{p.amount}</TableCell>
+                            <TableCell><Badge variant="secondary">{p.status}</Badge></TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
                 </CardContent>
               </Card>
             )}
@@ -192,28 +327,32 @@ export default function AdminStudentDetailPage() {
               <Card>
                 <CardHeader title="QR Token Scan Attempts" subtitle="Verification logs at mess stations" />
                 <CardContent className="pt-1">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Token Code</TableHead>
-                        <TableHead>Meal</TableHead>
-                        <TableHead>Timestamp</TableHead>
-                        <TableHead>Result</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {mockTokenAttempts.map((t) => (
-                        <TableRow key={t.id}>
-                          <TableCell className="font-mono text-xs font-semibold text-blue-700">{t.tokenCode}</TableCell>
-                          <TableCell><Badge variant="primary" size="sm">{t.mealType}</Badge></TableCell>
-                          <TableCell className="text-xs text-gray-600">{t.scannedAt}</TableCell>
-                          <TableCell>
-                            <Badge variant={t.status === 'Success' ? 'secondary' : 'error'}>{t.status}</Badge>
-                          </TableCell>
+                  {tokenAttempts.length === 0 ? (
+                    <p className="text-xs text-gray-500 py-4 text-center">No token scan history found.</p>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Token Code</TableHead>
+                          <TableHead>Meal</TableHead>
+                          <TableHead>Timestamp</TableHead>
+                          <TableHead>Result</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                      </TableHeader>
+                      <TableBody>
+                        {tokenAttempts.map((t) => (
+                          <TableRow key={t.id}>
+                            <TableCell className="font-mono text-xs font-semibold text-blue-700 truncate max-w-[140px]">{t.tokenCode}</TableCell>
+                            <TableCell><Badge variant="primary" size="sm">{t.mealType}</Badge></TableCell>
+                            <TableCell className="text-xs text-gray-600">{t.scannedAt}</TableCell>
+                            <TableCell>
+                              <Badge variant={t.status === 'Success' ? 'secondary' : 'error'}>{t.status}</Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
                 </CardContent>
               </Card>
             )}

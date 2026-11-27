@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AdminShell } from '@/components/shells/AdminShell';
 import { Card } from '@/components/ui/Card';
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/components/ui/Table';
@@ -9,21 +9,61 @@ import { Search } from '@/components/ui/Search';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
-import { mockTokenAttempts } from '@/data/mockData';
-import { TokenAttempt } from '@/types';
-import { Download, Eye, QrCode, ShieldCheck, XCircle, AlertTriangle } from 'lucide-react';
+import { Download, Eye, QrCode, ShieldCheck, XCircle, RefreshCw } from 'lucide-react';
+
+interface TokenAttempt {
+  id: string;
+  tokenCode: string;
+  scannedByStaffId: string;
+  scannedByStaffName: string;
+  scannedAt: string;
+  status: string;
+  studentName: string;
+  rollNumber: string;
+  hostel: string;
+  mealType: string;
+  message: string;
+}
 
 export default function AdminTokenAttemptsPage() {
+  const [attempts, setAttempts] = useState<TokenAttempt[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [resultFilter, setResultFilter] = useState('ALL');
   const [selectedAttempt, setSelectedAttempt] = useState<TokenAttempt | null>(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
 
-  const filtered = mockTokenAttempts.filter((att) => {
+  const getApiUrl = () =>
+    (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+
+  const fetchAttempts = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const response = await fetch(`${getApiUrl()}/admin/token-attempts`);
+      if (response.ok) {
+        const data = await response.json();
+        const list = Array.isArray(data?.data) ? data.data : [];
+        setAttempts(list);
+      } else {
+        setAttempts([]);
+      }
+    } catch (err) {
+      console.warn('[AdminTokenAttempts] Error loading attempts:', err);
+      setAttempts([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchAttempts();
+  }, [fetchAttempts]);
+
+  const filtered = attempts.filter((att) => {
     const matchesSearch =
-      att.tokenCode.toLowerCase().includes(search.toLowerCase()) ||
-      att.studentName.toLowerCase().includes(search.toLowerCase()) ||
-      att.rollNumber.toLowerCase().includes(search.toLowerCase());
+      (att.tokenCode || '').toLowerCase().includes(search.toLowerCase()) ||
+      (att.studentName || '').toLowerCase().includes(search.toLowerCase()) ||
+      (att.rollNumber || '').toLowerCase().includes(search.toLowerCase());
 
     const isAllowed = att.status === 'Success';
     if (resultFilter === 'ALLOWED') return matchesSearch && isAllowed;
@@ -59,6 +99,15 @@ export default function AdminTokenAttemptsPage() {
                 ]}
               />
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+              onClick={fetchAttempts}
+              disabled={isLoading}
+            >
+              Refresh
+            </Button>
             <Button variant="outline" size="md" leftIcon={<Download className="w-4 h-4" />}>
               Export Logs
             </Button>
@@ -66,66 +115,74 @@ export default function AdminTokenAttemptsPage() {
         </div>
 
         {/* Table View */}
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Token Code</TableHead>
-              <TableHead>Student Info</TableHead>
-              <TableHead>Meal</TableHead>
-              <TableHead>Station / Staff</TableHead>
-              <TableHead>Scan Time</TableHead>
-              <TableHead>Scan Result</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtered.map((att) => {
-              const isAllowed = att.status === 'Success';
-              return (
-                <TableRow key={att.id}>
-                  <TableCell className="font-mono text-xs font-bold text-[#3525cd]">
-                    {att.tokenCode}
-                  </TableCell>
-                  <TableCell>
-                    <div className="font-bold text-[#0b1c30]">{att.studentName}</div>
-                    <div className="text-xs text-[#777587] font-mono">{att.rollNumber} • {att.hostel}</div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="primary" size="sm">{att.mealType}</Badge>
-                  </TableCell>
-                  <TableCell className="text-xs text-[#464555]">
-                    {att.scannedByStaffName}
-                  </TableCell>
-                  <TableCell className="text-xs text-[#464555] font-mono">{att.scannedAt}</TableCell>
-                  <TableCell>
-                    {isAllowed ? (
-                      <Badge variant="secondary" size="sm" icon={<ShieldCheck className="w-3 h-3" />}>
-                        MEAL ALLOWED
-                      </Badge>
-                    ) : (
-                      <Badge variant="error" size="sm" icon={<XCircle className="w-3 h-3" />}>
-                        MEAL DENIED
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      leftIcon={<Eye className="w-3.5 h-3.5" />}
-                      onClick={() => {
-                        setSelectedAttempt(att);
-                        setDetailModalOpen(true);
-                      }}
-                    >
-                      Audit
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+        {isLoading ? (
+          <div className="p-8 text-center text-xs text-slate-500">Loading token scan logs...</div>
+        ) : filtered.length === 0 ? (
+          <div className="p-8 text-center text-xs text-slate-500">
+            {search ? `No scan attempts matched "${search}".` : 'No token scan records found.'}
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Token Code</TableHead>
+                <TableHead>Student Info</TableHead>
+                <TableHead>Meal</TableHead>
+                <TableHead>Station / Staff</TableHead>
+                <TableHead>Scan Time</TableHead>
+                <TableHead>Scan Result</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((att) => {
+                const isAllowed = att.status === 'Success';
+                return (
+                  <TableRow key={att.id}>
+                    <TableCell className="font-mono text-xs font-bold text-[#3525cd] max-w-[120px] truncate">
+                      {att.tokenCode}
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-bold text-[#0b1c30]">{att.studentName}</div>
+                      <div className="text-xs text-[#777587] font-mono">{att.rollNumber} • {att.hostel}</div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="primary" size="sm">{att.mealType}</Badge>
+                    </TableCell>
+                    <TableCell className="text-xs text-[#464555]">
+                      {att.scannedByStaffName}
+                    </TableCell>
+                    <TableCell className="text-xs text-[#464555] font-mono">{att.scannedAt}</TableCell>
+                    <TableCell>
+                      {isAllowed ? (
+                        <Badge variant="secondary" size="sm" icon={<ShieldCheck className="w-3 h-3" />}>
+                          MEAL ALLOWED
+                        </Badge>
+                      ) : (
+                        <Badge variant="error" size="sm" icon={<XCircle className="w-3 h-3" />}>
+                          MEAL DENIED
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        leftIcon={<Eye className="w-3.5 h-3.5" />}
+                        onClick={() => {
+                          setSelectedAttempt(att);
+                          setDetailModalOpen(true);
+                        }}
+                      >
+                        Audit
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
       </Card>
 
       {/* Audit Detail View Modal */}

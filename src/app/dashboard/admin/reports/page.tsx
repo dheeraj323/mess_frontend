@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AdminShell } from '@/components/shells/AdminShell';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { KpiCard } from '@/components/ui/KpiCard';
@@ -8,18 +8,72 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Tabs } from '@/components/ui/Tabs';
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/components/ui/Table';
-import { mockAdminReport } from '@/data/mockData';
-import { BarChart3, Download, Calendar, TrendingUp, AlertTriangle, Utensils } from 'lucide-react';
+import { BarChart3, Download, Calendar, TrendingUp, AlertTriangle, Utensils, RefreshCw } from 'lucide-react';
+
+interface ReportData {
+  date: string;
+  totalBookings: number;
+  totalMealsServed: number;
+  totalRevenue: number;
+  unusedPasses: number;
+  fulfillmentRate: number;
+  topMeals: Array<{ name: string; count: number }>;
+  history: Array<{
+    date: string;
+    bookings: number;
+    consumed: number;
+    unused: number;
+    revenue: number;
+    status: string;
+  }>;
+}
+
+function getTodayString() {
+  return new Date().toISOString().slice(0, 10);
+}
 
 export default function AdminReportsPage() {
   const [period, setPeriod] = useState('daily');
+  const [reportDate, setReportDate] = useState(getTodayString());
+  const [report, setReport] = useState<ReportData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const reportTableData = [
-    { date: '25 Aug 2026', bookings: 1240, consumed: 1180, unused: 60, revenue: 78500, status: 'Completed' },
-    { date: '24 Aug 2026', bookings: 1190, consumed: 1140, unused: 50, revenue: 74200, status: 'Completed' },
-    { date: '23 Aug 2026', bookings: 1210, consumed: 1165, unused: 45, revenue: 76000, status: 'Completed' },
-    { date: '22 Aug 2026', bookings: 1150, consumed: 1100, unused: 50, revenue: 71500, status: 'Completed' },
-  ];
+  const getApiUrl = () =>
+    (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+
+  const fetchReport = useCallback(async (date: string) => {
+    setIsLoading(true);
+    try {
+      const response = await fetch(`${getApiUrl()}/admin/reports?date=${date}`);
+      if (response.ok) {
+        const data = await response.json();
+        setReport(data?.data || null);
+      } else {
+        setReport(null);
+      }
+    } catch (err) {
+      console.warn('[AdminReports] Error loading report:', err);
+      setReport(null);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchReport(reportDate);
+  }, [reportDate, fetchReport]);
+
+  const totalMealsServed = report?.totalMealsServed || 0;
+  const topMeals = report?.topMeals || [];
+  const history = report?.history || [];
+
+  const displayDate = reportDate
+    ? new Date(reportDate).toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      })
+    : '—';
 
   return (
     <AdminShell
@@ -30,8 +84,10 @@ export default function AdminReportsPage() {
         {/* Top Control Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 bg-white border border-[#e2e8f0] rounded-xl shadow-soft">
           <div>
-            <h2 className="text-base font-bold text-[#0b1c30]">{mockAdminReport.title}</h2>
-            <p className="text-xs text-[#464555]">Report Period: {period === 'daily' ? '25 Aug 2026 (Daily)' : 'August 2026 (Monthly)'}</p>
+            <h2 className="text-base font-bold text-[#0b1c30]">Mess Operations & Consumption Analytics</h2>
+            <p className="text-xs text-[#464555]">
+              Report Period: {displayDate} {period === 'monthly' ? '(Monthly view)' : '(Daily)'}
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -43,8 +99,20 @@ export default function AdminReportsPage() {
               activeTab={period}
               onChange={setPeriod}
             />
-            <Button variant="outline" size="sm" leftIcon={<Calendar className="w-4 h-4" />}>
-              Select Dates
+            <input
+              type="date"
+              value={reportDate}
+              onChange={(e) => setReportDate(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />}
+              onClick={() => fetchReport(reportDate)}
+              disabled={isLoading}
+            >
+              Refresh
             </Button>
             <Button variant="primary" size="sm" leftIcon={<Download className="w-4 h-4" />}>
               Export Report PDF
@@ -52,127 +120,133 @@ export default function AdminReportsPage() {
           </div>
         </div>
 
-        {/* Analytics KPI Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard
-            title="Total Meal Bookings"
-            value="1,240"
-            subtitle="Issued meal passes"
-            icon={<Utensils className="w-5 h-5 text-[#4f46e5]" />}
-          />
-          <KpiCard
-            title="Consumed Meals"
-            value="1,180"
-            subtitle="95.1% fulfillment"
-            icon={<BarChart3 className="w-5 h-5 text-[#006c49]" />}
-            variant="secondary"
-          />
-          <KpiCard
-            title="Unused Passes"
-            value="60"
-            subtitle="4.9% unclaimed"
-            icon={<AlertTriangle className="w-5 h-5 text-[#d97706]" />}
-            variant="warning"
-          />
-          <KpiCard
-            title="Total Revenue"
-            value="₹78,500"
-            subtitle="Gross daily collection"
-            icon={<TrendingUp className="w-5 h-5 text-[#3525cd]" />}
-          />
-        </div>
+        {isLoading ? (
+          <div className="p-12 text-center text-sm text-slate-500">Loading analytics...</div>
+        ) : (
+          <>
+            {/* Analytics KPI Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <KpiCard
+                title="Total Meal Bookings"
+                value={(report?.totalBookings || 0).toLocaleString()}
+                subtitle="Issued meal passes"
+                icon={<Utensils className="w-5 h-5 text-[#4f46e5]" />}
+              />
+              <KpiCard
+                title="Consumed Meals"
+                value={(report?.totalMealsServed || 0).toLocaleString()}
+                subtitle={`${report?.fulfillmentRate ?? 0}% fulfillment`}
+                icon={<BarChart3 className="w-5 h-5 text-[#006c49]" />}
+                variant="secondary"
+              />
+              <KpiCard
+                title="Unused Passes"
+                value={(report?.unusedPasses || 0).toLocaleString()}
+                subtitle="unclaimed"
+                icon={<AlertTriangle className="w-5 h-5 text-[#d97706]" />}
+                variant="warning"
+              />
+              <KpiCard
+                title="Total Revenue"
+                value={`₹${(report?.totalRevenue || 0).toLocaleString()}`}
+                subtitle="Gross collection"
+                icon={<TrendingUp className="w-5 h-5 text-[#3525cd]" />}
+              />
+            </div>
 
-        {/* Visual Charts & Trends Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Meal Demand & Consumption Distribution */}
-          <Card>
-            <CardHeader title="Meal Demand Distribution" subtitle="Session wise breakdown" />
-            <CardContent className="space-y-4 pt-2">
-              <div className="space-y-3">
-                {mockAdminReport.topMeals.map((meal, idx) => {
-                  const percentage = Math.round((meal.count / mockAdminReport.totalMealsServed) * 100);
-                  return (
-                    <div key={idx} className="space-y-1">
-                      <div className="flex justify-between text-xs font-bold text-[#0b1c30]">
-                        <span>{meal.name}</span>
-                        <span>{meal.count} meals ({percentage}%)</span>
-                      </div>
-                      <div className="w-full h-3 bg-[#eff4ff] rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-[#4f46e5] rounded-full"
-                          style={{ width: `${percentage}%` }}
-                        />
-                      </div>
+            {/* Visual Charts & Trends Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Meal Demand & Consumption Distribution */}
+              <Card>
+                <CardHeader title="Meal Demand Distribution" subtitle="Session wise breakdown" />
+                <CardContent className="space-y-4 pt-2">
+                  {topMeals.length === 0 ? (
+                    <p className="text-xs text-slate-400 py-4 text-center">No meal data for this date.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {topMeals.map((meal, idx) => {
+                        const percentage = totalMealsServed > 0
+                          ? Math.round((meal.count / totalMealsServed) * 100)
+                          : 0;
+                        return (
+                          <div key={idx} className="space-y-1">
+                            <div className="flex justify-between text-xs font-bold text-[#0b1c30]">
+                              <span>{meal.name}</span>
+                              <span>{meal.count} meals ({percentage}%)</span>
+                            </div>
+                            <div className="w-full h-3 bg-[#eff4ff] rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-[#4f46e5] rounded-full"
+                                style={{ width: `${percentage}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
+                  )}
+                </CardContent>
+              </Card>
 
-          {/* Revenue Trend Visual */}
-          <Card>
-            <CardHeader title="Daily Revenue Trend" subtitle="Collection breakdown" />
-            <CardContent className="space-y-3 pt-2 text-xs">
-              <div className="space-y-3">
-                <div className="flex justify-between items-center p-3 bg-[#f8f9ff] border border-[#e2e8f0] rounded-xl">
-                  <div>
-                    <span className="font-bold text-[#0b1c30] block">Lunch Session Revenue</span>
-                    <span className="text-[#777587]">680 Passes @ ₹75</span>
-                  </div>
-                  <span className="font-extrabold text-[#006c49] text-sm">₹51,000</span>
-                </div>
+              {/* Revenue Trend Visual */}
+              <Card>
+                <CardHeader title="Daily Revenue Trend" subtitle="Collection breakdown" />
+                <CardContent className="space-y-3 pt-2 text-xs">
+                  {history.length === 0 ? (
+                    <p className="text-xs text-slate-400 py-4 text-center">No revenue history available.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {history.slice(0, 5).map((day, idx) => (
+                        <div key={idx} className="flex justify-between items-center p-3 bg-[#f8f9ff] border border-[#e2e8f0] rounded-xl">
+                          <div>
+                            <span className="font-bold text-[#0b1c30] block">{day.date}</span>
+                            <span className="text-[#777587]">{day.bookings} bookings · {day.consumed} consumed</span>
+                          </div>
+                          <span className="font-extrabold text-[#006c49] text-sm">₹{(day.revenue || 0).toLocaleString()}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
 
-                <div className="flex justify-between items-center p-3 bg-[#f8f9ff] border border-[#e2e8f0] rounded-xl">
-                  <div>
-                    <span className="font-bold text-[#0b1c30] block">Dinner Session Revenue</span>
-                    <span className="text-[#777587]">490 Passes @ ₹70</span>
-                  </div>
-                  <span className="font-extrabold text-[#006c49] text-sm">₹34,300</span>
-                </div>
-
-                <div className="flex justify-between items-center p-3 bg-[#f8f9ff] border border-[#e2e8f0] rounded-xl">
-                  <div>
-                    <span className="font-bold text-[#0b1c30] block">Breakfast Session Revenue</span>
-                    <span className="text-[#777587]">520 Passes @ ₹45</span>
-                  </div>
-                  <span className="font-extrabold text-[#006c49] text-sm">₹23,400</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Report Data Table */}
-        <Card>
-          <CardHeader title="Operational History Ledger Table" subtitle="Daily historical record" />
-          <CardContent className="pt-1">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Bookings</TableHead>
-                  <TableHead>Consumed</TableHead>
-                  <TableHead>Unused</TableHead>
-                  <TableHead>Revenue</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {reportTableData.map((row, idx) => (
-                  <TableRow key={idx}>
-                    <TableCell className="font-bold text-[#0b1c30] text-xs">{row.date}</TableCell>
-                    <TableCell className="text-xs font-bold text-[#4f46e5]">{row.bookings}</TableCell>
-                    <TableCell className="text-xs font-bold text-[#006c49]">{row.consumed}</TableCell>
-                    <TableCell className="text-xs font-bold text-[#d97706]">{row.unused}</TableCell>
-                    <TableCell className="font-extrabold text-[#0b1c30]">₹{row.revenue.toLocaleString()}</TableCell>
-                    <TableCell><Badge variant="secondary">{row.status}</Badge></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+            {/* Report Data Table */}
+            <Card>
+              <CardHeader title="Operational History Ledger Table" subtitle="Daily historical record" />
+              <CardContent className="pt-1">
+                {history.length === 0 ? (
+                  <p className="text-xs text-slate-400 py-6 text-center">No historical records found.</p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Bookings</TableHead>
+                        <TableHead>Consumed</TableHead>
+                        <TableHead>Unused</TableHead>
+                        <TableHead>Revenue</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {history.map((row, idx) => (
+                        <TableRow key={idx}>
+                          <TableCell className="font-bold text-[#0b1c30] text-xs">{row.date}</TableCell>
+                          <TableCell className="text-xs font-bold text-[#4f46e5]">{row.bookings}</TableCell>
+                          <TableCell className="text-xs font-bold text-[#006c49]">{row.consumed}</TableCell>
+                          <TableCell className="text-xs font-bold text-[#d97706]">{row.unused}</TableCell>
+                          <TableCell className="font-extrabold text-[#0b1c30]">₹{(row.revenue || 0).toLocaleString()}</TableCell>
+                          <TableCell><Badge variant="secondary">{row.status}</Badge></TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          </>
+        )}
       </div>
     </AdminShell>
   );
