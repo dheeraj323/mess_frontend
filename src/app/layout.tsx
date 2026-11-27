@@ -18,6 +18,29 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              if (typeof window !== 'undefined') {
+                const origRelease = Element.prototype.releasePointerCapture;
+                if (origRelease) {
+                  Element.prototype.releasePointerCapture = function(pointerId) {
+                    try {
+                      if (this.hasPointerCapture && !this.hasPointerCapture(pointerId)) return;
+                      return origRelease.call(this, pointerId);
+                    } catch (err) {}
+                  };
+                }
+                window.addEventListener('error', function(e) {
+                  if (e && e.message && e.message.includes('releasePointerCapture')) {
+                    e.stopImmediatePropagation();
+                    e.preventDefault();
+                  }
+                }, true);
+              }
+            `,
+          }}
+        />
       </head>
       <body>
         <ClerkProvider>

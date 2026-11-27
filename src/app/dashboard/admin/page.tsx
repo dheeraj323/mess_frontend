@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
@@ -62,10 +62,10 @@ interface TokenAttempt {
 }
 
 function getTodayString() {
-    const d = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `--`;
-  }
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
 
 function formatDateLabel(dateStr: string) {
   if (!dateStr) return '';
@@ -116,14 +116,18 @@ export default function AdminDashboardPage() {
     fetchData(dateFilter);
   }, [dateFilter, fetchData]);
 
-  // Build date options: today + 6 previous days
-  const dateOptions = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const label = i === 0 ? `Today · ${formatDateLabel(val)}` : formatDateLabel(val);
-    return { value: val, label };
-  });
+  // Build date options: today + 6 previous days + All-Time option
+  const dateOptions = [
+    ...Array.from({ length: 7 }, (_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const val = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const label = i === 0 ? `Today · ${formatDateLabel(val)}` : formatDateLabel(val);
+      return { value: val, label };
+    }),
+    { value: 'all', label: 'All-Time Cumulative' },
+  ];
 
   const mealBreakdown: MealBreakdown[] = stats?.mealBreakdown || [];
   const chartBars: ChartBar[] = stats?.chartBars || [];

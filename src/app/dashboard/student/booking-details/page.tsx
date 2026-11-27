@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { StudentShell } from '@/components/shells/StudentShell';
 import { Card, CardContent, CardFooter } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -33,8 +33,10 @@ import {
 function BookingDetailsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const params = useParams();
 
-  const bookingIdParam = searchParams.get('mealBookingId') || searchParams.get('bookingId') || searchParams.get('id');
+  const routeId = params?.id as string | undefined;
+  const bookingIdParam = searchParams.get('mealBookingId') || searchParams.get('bookingId') || searchParams.get('id') || routeId;
   const mealIdParam = searchParams.get('mealId');
 
   const [booking, setBooking] = useState<BookingInfo | null>(null);

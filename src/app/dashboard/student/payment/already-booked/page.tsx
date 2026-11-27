@@ -9,14 +9,16 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { QrCode, AlertTriangle, Home } from 'lucide-react';
-import { mockBookings, currentStudent } from '@/data/mockData';
+import { useUserStore } from '@/store/useUserStore';
 
 function AlreadyBookedContent() {
   const searchParams = useSearchParams();
-  const mealType = searchParams.get('meal') || 'Lunch';
-  const date = searchParams.get('date') || '2026-08-25';
+  const mealType = searchParams.get('meal') || 'Meal';
+  const date = searchParams.get('date') || 'Today';
+  const bookingRef = searchParams.get('bookingRef') || searchParams.get('ref') || 'Active Pass';
 
-  const existingBooking = mockBookings.find((b) => b.mealType === mealType) || mockBookings[0];
+  const { user } = useUserStore();
+  const studentName = user?.name || 'Student';
 
   return (
     <div className="space-y-4 text-center">
@@ -29,7 +31,7 @@ function AlreadyBookedContent() {
           <Badge variant="warning" size="md">
             PASS ALREADY BOOKED
           </Badge>
-          <h2 className="text-xl font-extrabold text-[#684000]">You Already Have a Active Pass</h2>
+          <h2 className="text-xl font-extrabold text-[#684000]">You Already Have an Active Pass</h2>
           <p className="text-xs text-[#684000]">
             You have already booked a {mealType} pass for {date}. Duplicate bookings are not required.
           </p>
@@ -38,11 +40,11 @@ function AlreadyBookedContent() {
         <div className="p-4 bg-white border border-[#d97706]/30 rounded-xl space-y-2 text-xs text-left">
           <div className="flex justify-between text-[#464555]">
             <span>Existing Booking Ref:</span>
-            <span className="font-mono font-bold text-[#0b1c30]">{existingBooking.bookingRef}</span>
+            <span className="font-mono font-bold text-[#0b1c30]">{bookingRef}</span>
           </div>
           <div className="flex justify-between text-[#464555]">
             <span>Student Name:</span>
-            <span className="font-bold text-[#0b1c30]">{currentStudent.name}</span>
+            <span className="font-bold text-[#0b1c30]">{studentName}</span>
           </div>
           <div className="flex justify-between text-[#464555]">
             <span>Meal Session:</span>

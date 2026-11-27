@@ -37,7 +37,7 @@ export default function AdminPaymentsPage() {
       setIsLoading(true);
       try {
         const baseUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
-        const response = await fetch(`${baseUrl}/admin/payments/`, {
+        const response = await fetch(`${baseUrl}/admin/payments`, {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' },
         });
