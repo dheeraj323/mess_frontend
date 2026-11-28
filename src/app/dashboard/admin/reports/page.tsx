@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Tabs } from '@/components/ui/Tabs';
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/components/ui/Table';
 import { BarChart3, Download, Calendar, TrendingUp, AlertTriangle, Utensils, RefreshCw } from 'lucide-react';
+import { exportToPdf } from '@/lib/exportUtils';
 
 interface ReportData {
   date: string;
@@ -39,6 +40,7 @@ export default function AdminReportsPage() {
   const [reportDate, setReportDate] = useState(getTodayString());
   const [report, setReport] = useState<ReportData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
 
   const getApiUrl = () =>
     (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
@@ -76,6 +78,51 @@ export default function AdminReportsPage() {
         year: 'numeric',
       })
     : '—';
+
+  const handleExportPdf = () => {
+    setIsExporting(true);
+    try {
+      exportToPdf({
+        title: 'Mess Operations Reports & Analytics',
+        subtitle: `Report Period: ${displayDate} ${period === 'monthly' ? '(Monthly view)' : '(Daily)'}`,
+        filename: `mess-report-${reportDate || 'latest'}`,
+        summary: [
+          { label: 'Total Meal Bookings', value: (report?.totalBookings || 0).toLocaleString() },
+          { label: 'Consumed Meals', value: (report?.totalMealsServed || 0).toLocaleString() },
+          { label: 'Unused Passes', value: (report?.unusedPasses || 0).toLocaleString() },
+          { label: 'Total Revenue', value: `₹${(report?.totalRevenue || 0).toLocaleString()}` },
+          { label: 'Fulfillment Rate', value: `${report?.fulfillmentRate ?? 0}%` },
+        ],
+        sections: [
+          {
+            title: 'Meal Demand Distribution',
+            headers: ['Meal Session', 'Count', '% of Total'],
+            rows: (report?.topMeals || []).map((m) => [
+              m.name,
+              m.count,
+              report?.totalMealsServed
+                ? `${Math.round((m.count / report.totalMealsServed) * 100)}%`
+                : '—',
+            ]),
+          },
+          {
+            title: 'Operational History Ledger',
+            headers: ['Date', 'Bookings', 'Consumed', 'Unused', 'Revenue (₹)', 'Status'],
+            rows: (report?.history || []).map((h) => [
+              h.date,
+              h.bookings,
+              h.consumed,
+              h.unused,
+              (h.revenue || 0).toLocaleString(),
+              h.status,
+            ]),
+          },
+        ],
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   return (
     <AdminShell
@@ -116,8 +163,8 @@ export default function AdminReportsPage() {
             >
               Refresh
             </Button>
-            <Button variant="primary" size="sm" leftIcon={<Download className="w-4 h-4" />}>
-              Export Report PDF
+            <Button variant="primary" size="sm" leftIcon={<Download className="w-4 h-4" />} onClick={handleExportPdf} disabled={isExporting || isLoading}>
+              {isExporting ? 'Exporting...' : 'Export Report PDF'}
             </Button>
           </div>
         </div>

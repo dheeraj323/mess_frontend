@@ -10,6 +10,7 @@ import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Download, Eye, QrCode, ShieldCheck, XCircle, RefreshCw } from 'lucide-react';
+import { exportToCsv } from '@/lib/exportUtils';
 
 interface TokenAttempt {
   id: string;
@@ -71,6 +72,25 @@ export default function AdminTokenAttemptsPage() {
     return matchesSearch;
   });
 
+  const handleExportLogs = () => {
+    const now = new Date().toISOString().split('T')[0];
+    exportToCsv({
+      filename: `mess-token-scan-logs-${now}`,
+      headers: ['Token Code', 'Student Name', 'Roll Number', 'Hostel', 'Meal Session', 'Scanned By Staff', 'Scan Time', 'Scan Result', 'Audit Message'],
+      rows: filtered.map((att) => [
+        att.tokenCode,
+        att.studentName,
+        att.rollNumber,
+        att.hostel,
+        att.mealType,
+        att.scannedByStaffName,
+        att.scannedAt,
+        att.status === 'Success' ? 'MEAL ALLOWED' : 'MEAL DENIED',
+        att.message,
+      ]),
+    });
+  };
+
   return (
     <AdminShell
       title="Token Scanning Verification Logs"
@@ -108,8 +128,8 @@ export default function AdminTokenAttemptsPage() {
             >
               Refresh
             </Button>
-            <Button variant="outline" size="md" leftIcon={<Download className="w-4 h-4" />}>
-              Export Logs
+            <Button variant="outline" size="md" leftIcon={<Download className="w-4 h-4" />} onClick={handleExportLogs} disabled={isLoading || filtered.length === 0}>
+              Export Logs CSV
             </Button>
           </div>
         </div>

@@ -11,6 +11,7 @@ import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { CheckCircle2, AlertTriangle, RefreshCw, CreditCard, Download } from 'lucide-react';
+import { exportToPdf, exportToCsv } from '@/lib/exportUtils';
 
 export interface PaymentRecord {
   id: string | number;
@@ -32,8 +33,7 @@ export default function AdminPaymentsPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
-  useEffect(() => {
-    async function fetchPayments() {
+  useEffect(() => {    async function fetchPayments() {
       setIsLoading(true);
       try {
         const baseUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
@@ -72,6 +72,56 @@ export default function AdminPaymentsPage() {
   const totalSuccessAmount = payments
     .filter((p) => p.status === 'Completed' || p.status === 'SUCCESS' || p.status === 'Paid')
     .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+  const handleExportLedger = () => {
+    const now = new Date().toISOString().split('T')[0];
+    // Export full payments list (not filtered) as both PDF and CSV
+    exportToPdf({
+      title: 'Payments & Revenue Ledger',
+      subtitle: `Exported on ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`,
+      filename: `mess-payments-ledger-${now}`,
+      summary: [
+        { label: 'Total Transactions', value: payments.length },
+        { label: 'Successful Revenue', value: `₹${totalSuccessAmount.toFixed(2)}` },
+        { label: 'Applied Filter', value: statusFilter === 'ALL' ? 'All Statuses' : statusFilter },
+        { label: 'Visible Records', value: filtered.length },
+      ],
+      sections: [
+        {
+          title: 'Payment Transactions',
+          headers: ['Txn Ref', 'Student', 'Roll No.', 'Purpose', 'Method', 'Timestamp', 'Amount (₹)', 'Status'],
+          rows: filtered.map((p) => [
+            p.transactionId || p.gatewayPaymentId || `#${p.id}`,
+            p.studentName || 'Student',
+            p.rollNumber || 'N/A',
+            p.purpose || 'Meal Booking Pass',
+            p.paymentMethod || 'Razorpay UPI',
+            p.timestamp || p.created_at || '',
+            String(p.amount),
+            p.status,
+          ]),
+        },
+      ],
+    });
+  };
+
+  const handleExportCsv = () => {
+    const now = new Date().toISOString().split('T')[0];
+    exportToCsv({
+      filename: `mess-payments-${now}`,
+      headers: ['Transaction Ref', 'Student Name', 'Roll Number', 'Purpose', 'Payment Method', 'Timestamp', 'Amount', 'Status'],
+      rows: filtered.map((p) => [
+        p.transactionId || p.gatewayPaymentId || `#${p.id}`,
+        p.studentName || 'Student',
+        p.rollNumber || '',
+        p.purpose || 'Meal Booking Pass',
+        p.paymentMethod || 'Razorpay UPI',
+        p.timestamp || p.created_at || '',
+        p.amount,
+        p.status,
+      ]),
+    });
+  };
 
   return (
     <AdminShell
@@ -132,8 +182,11 @@ export default function AdminPaymentsPage() {
                 ]}
               />
             </div>
-            <Button variant="outline" size="md" leftIcon={<Download className="w-4 h-4" />}>
-              Export Ledger
+            <Button variant="outline" size="md" leftIcon={<Download className="w-4 h-4" />} onClick={handleExportLedger} disabled={isLoading}>
+              Export Ledger PDF
+            </Button>
+            <Button variant="outline" size="md" leftIcon={<Download className="w-4 h-4" />} onClick={handleExportCsv} disabled={isLoading}>
+              Export CSV
             </Button>
           </div>
         </div>

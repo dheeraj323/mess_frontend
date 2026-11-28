@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Modal } from '@/components/ui/Modal';
 import { formatDisplayDate, formatDisplayDateTime } from '@/lib/mealService';
 import { Download, Eye, ChevronLeft, ChevronRight, CalendarCheck, RefreshCw, Calendar, Clock, CreditCard, User } from 'lucide-react';
+import { exportToCsv } from '@/lib/exportUtils';
 
 interface Booking {
   id: string;
@@ -71,6 +72,25 @@ export default function AdminBookingsPage() {
     return matchesSearch && matchesMeal && matchesTokenStatus;
   });
 
+  const handleExportCsv = () => {
+    const now = new Date().toISOString().split('T')[0];
+    exportToCsv({
+      filename: `mess-bookings-${now}`,
+      headers: ['Booking Ref', 'Student Name', 'Roll Number', 'Hostel', 'Meal Session', 'Meal Date', 'Booked At', 'Amount Paid (₹)', 'Pass Status'],
+      rows: filtered.map((b) => [
+        b.bookingRef,
+        b.studentName,
+        b.rollNumber,
+        b.hostel,
+        b.mealType,
+        b.date,
+        b.bookedAt || '',
+        b.amountPaid,
+        b.status,
+      ]),
+    });
+  };
+
   return (
     <AdminShell
       title="Meal Bookings Management"
@@ -122,7 +142,7 @@ export default function AdminBookingsPage() {
             >
               Refresh
             </Button>
-            <Button variant="outline" size="md" leftIcon={<Download className="w-4 h-4" />}>
+            <Button variant="outline" size="md" leftIcon={<Download className="w-4 h-4" />} onClick={handleExportCsv} disabled={isLoading || filtered.length === 0}>
               Export CSV
             </Button>
           </div>
