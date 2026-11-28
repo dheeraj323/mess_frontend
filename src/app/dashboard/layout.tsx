@@ -41,7 +41,13 @@ export default function DashboardLayout({
                         email: user.primaryEmailAddress?.emailAddress || '',
                         rollNumber: (user.unsafeMetadata?.rollNumber as string) || '',
                         roomNumber: (user.unsafeMetadata?.roomNumber as string) || '',
-                        phoneNumber: (user.unsafeMetadata?.phoneNumber as string) || user.primaryPhoneNumber?.phoneNumber || '',
+                        // Try multiple sources for phoneNumber: unsafeMetadata (set at sign-up),
+                        // then Clerk's primary phone, then externalAccounts phone
+                        phoneNumber:
+                            (user.unsafeMetadata?.phoneNumber as string) ||
+                            user.primaryPhoneNumber?.phoneNumber ||
+                            (user.externalAccounts?.[0]?.publicMetadata?.phoneNumber as string) ||
+                            '',
                         role: (user.unsafeMetadata?.role as UserRole) || undefined,
                         // imageUrl: user.imageUrl || '',
                         createdAt: user.createdAt ? new Date(user.createdAt).getTime() : undefined,
