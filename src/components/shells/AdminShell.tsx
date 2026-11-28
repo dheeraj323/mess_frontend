@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useClerk } from '@clerk/nextjs';
+import { useClerk, useUser } from '@clerk/nextjs';
+import { useUserStore } from '@/store/useUserStore';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard,
@@ -40,8 +41,25 @@ export const AdminShell: React.FC<AdminShellProps> = ({
 }) => {
   const pathname = usePathname();
   const { signOut } = useClerk();
+  const { user: clerkUser } = useUser();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  // Pull real admin name & role from Zustand store (synced from DB on sign-in)
+  const storeUser = useUserStore((state) => state.user);
+  const adminName =
+    storeUser?.name ||
+    clerkUser?.fullName ||
+    `${clerkUser?.firstName || ''} ${clerkUser?.lastName || ''}`.trim() ||
+    'Admin';
+  const adminRole =
+    storeUser?.role
+      ? storeUser.role.charAt(0).toUpperCase() + storeUser.role.slice(1)
+      : 'Admin';
+  const adminEmail =
+    storeUser?.email ||
+    clerkUser?.primaryEmailAddress?.emailAddress ||
+    '';
 
   const handleSignOut = async () => {
     await signOut({ redirectUrl: '/login' });
@@ -115,11 +133,11 @@ export const AdminShell: React.FC<AdminShellProps> = ({
         sidebarCollapsed && 'lg:justify-center lg:flex-col'
       )}>
         <div className="flex items-center gap-2.5 min-w-0">
-          <Avatar name="Vikram Singh" size="sm" status="active" />
+          <Avatar name={adminName} size="sm" status="active" />
           {!sidebarCollapsed && (
             <div className="min-w-0">
-              <p className="text-xs font-bold text-slate-100 truncate">Vikram Singh</p>
-              <p className="text-[11px] text-slate-400 truncate">Warden</p>
+              <p className="text-xs font-bold text-slate-100 truncate">{adminName}</p>
+              <p className="text-[11px] text-slate-400 truncate">{adminRole}</p>
             </div>
           )}
         </div>
@@ -204,10 +222,17 @@ export const AdminShell: React.FC<AdminShellProps> = ({
               <Bell className="w-4 h-4" />
             </button>
             <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-slate-200">
-              <Avatar name="Vikram Singh" size="sm" status="active" />
-              <Typography variant="caption" color="secondary" className="font-semibold">
-                Vikram Singh
-              </Typography>
+              <Avatar name={adminName} size="sm" status="active" />
+              <div className="min-w-0">
+                <Typography variant="caption" color="secondary" className="font-semibold truncate block">
+                  {adminName}
+                </Typography>
+                {adminEmail && (
+                  <Typography variant="caption" color="muted" className="truncate block text-[10px]">
+                    {adminEmail}
+                  </Typography>
+                )}
+              </div>
             </div>
           </div>
         </header>
