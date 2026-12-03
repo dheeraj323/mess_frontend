@@ -20,6 +20,8 @@ interface Booking {
   studentName: string;
   rollNumber: string;
   hostel: string;
+  room?: string;
+  roomNumber?: string;
   mealType: string;
   date: string;
   status: string;
@@ -76,12 +78,13 @@ export default function AdminBookingsPage() {
     const now = new Date().toISOString().split('T')[0];
     exportToCsv({
       filename: `mess-bookings-${now}`,
-      headers: ['Booking Ref', 'Student Name', 'Roll Number', 'Hostel', 'Meal Session', 'Meal Date', 'Booked At', 'Amount Paid (₹)', 'Pass Status'],
+      headers: ['Booking Ref', 'Student Name', 'Roll Number', 'Hostel', 'Room Number', 'Meal Session', 'Meal Date', 'Booked At', 'Amount Paid (₹)', 'Pass Status'],
       rows: filtered.map((b) => [
         b.bookingRef,
         b.studentName,
         b.rollNumber,
         b.hostel,
+        b.roomNumber || b.room || 'N/A',
         b.mealType,
         b.date,
         b.bookedAt || '',
@@ -174,7 +177,9 @@ export default function AdminBookingsPage() {
                     </TableCell>
                     <TableCell>
                       <div className="font-bold text-slate-900">{b.studentName}</div>
-                      <div className="text-xs text-slate-500">{b.rollNumber} • {b.hostel}</div>
+                      <div className="text-xs text-slate-500">
+                        {b.rollNumber} • {b.hostel}{b.roomNumber && b.roomNumber !== 'N/A' ? ` (Rm ${b.roomNumber})` : ''}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <Badge variant="primary" size="sm">{b.mealType}</Badge>
@@ -274,8 +279,10 @@ export default function AdminBookingsPage() {
                 <span className="font-mono text-slate-700">{selectedBooking.rollNumber}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-slate-500 font-semibold">Hostel:</span>
-                <span className="text-slate-700">{selectedBooking.hostel}</span>
+                <span className="text-slate-500 font-semibold">Hostel & Room:</span>
+                <span className="text-slate-700">
+                  {selectedBooking.hostel}{selectedBooking.roomNumber && selectedBooking.roomNumber !== 'N/A' ? ` • Room ${selectedBooking.roomNumber}` : ''}
+                </span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-slate-500 font-semibold">Meal Session:</span>

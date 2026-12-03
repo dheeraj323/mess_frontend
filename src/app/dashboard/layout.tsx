@@ -40,6 +40,7 @@ export default function DashboardLayout({
                         name: user.fullName || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
                         email: user.primaryEmailAddress?.emailAddress || '',
                         rollNumber: (user.unsafeMetadata?.rollNumber as string) || '',
+                        hostel: (user.unsafeMetadata?.hostel as string) || '',
                         roomNumber: (user.unsafeMetadata?.roomNumber as string) || '',
                         // Try multiple sources for phoneNumber: unsafeMetadata (set at sign-up),
                         // then Clerk's primary phone, then externalAccounts phone

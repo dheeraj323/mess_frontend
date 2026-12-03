@@ -21,6 +21,7 @@ import {
   LogIn,
   ShieldCheck,
   Phone,
+  Building2,
 } from 'lucide-react';
 
 // Single Unified Zod Validation Schemas
@@ -42,6 +43,7 @@ export const signUpSchema = z
       .min(1, 'Phone number is required')
       .min(8, 'Please enter a valid phone number'),
     rollNumber: z.string().min(2, 'Student ID / User ID is required'),
+    hostel: z.string().min(1, 'Hostel block is required'),
     roomNumber: z.string().min(1, 'Room number is required'),
     password: z.string().min(6, 'Password must be at least 6 characters'),
     confirmPassword: z.string().min(1, 'Please confirm your password'),
@@ -100,6 +102,7 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
     email: '',
     phoneNumber: '',
     rollNumber: '',
+    hostel: '',
     roomNumber: '',
     password: '',
     confirmPassword: '',
@@ -348,6 +351,7 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
         lastName,
         unsafeMetadata: {
           rollNumber: signUpForm.rollNumber,
+          hostel: signUpForm.hostel,
           roomNumber: signUpForm.roomNumber,
           phoneNumber: signUpForm.phoneNumber,
         },
@@ -788,15 +792,24 @@ function AuthFormContent({ initialMode }: AuthPageProps) {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <Input
                   name="rollNumber"
-                  label="Student ID / User ID"
+                  label="Student ID / Roll No"
                   placeholder="e.g. 2024CS1042"
                   value={signUpForm.rollNumber}
                   onChange={handleSignUpChange}
                   error={errors.rollNumber}
                   leftIcon={<User className="w-4 h-4 text-slate-400" />}
+                />
+                <Input
+                  name="hostel"
+                  label="Hostel Block"
+                  placeholder="e.g. Boys Hostel A"
+                  value={signUpForm.hostel}
+                  onChange={handleSignUpChange}
+                  error={errors.hostel}
+                  leftIcon={<Building2 className="w-4 h-4 text-slate-400" />}
                 />
                 <Input
                   name="roomNumber"

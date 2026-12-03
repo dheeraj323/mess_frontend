@@ -10,7 +10,9 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Tabs } from '@/components/ui/Tabs';
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/components/ui/Table';
-import { ArrowLeft, RefreshCw } from 'lucide-react';
+import { Modal } from '@/components/ui/Modal';
+import { Input } from '@/components/ui/Input';
+import { ArrowLeft, RefreshCw, Edit3, Building2, Home } from 'lucide-react';
 
 interface StudentData {
   id: string;
@@ -64,6 +66,10 @@ export default function AdminStudentDetailPage() {
   const [tokenAttempts, setTokenAttempts] = useState<TokenRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('info');
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editHostel, setEditHostel] = useState('');
+  const [editRoom, setEditRoom] = useState('');
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   const getApiUrl = () =>
     (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
@@ -109,6 +115,41 @@ export default function AdminStudentDetailPage() {
       }
     } catch (err) {
       console.warn('[AdminStudentDetail] Error updating status:', err);
+    }
+  };
+
+  const openEditModal = () => {
+    if (!student) return;
+    setEditHostel(student.hostel === 'N/A' ? '' : student.hostel);
+    setEditRoom(student.roomNumber === 'N/A' ? '' : student.roomNumber);
+    setIsEditModalOpen(true);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!student) return;
+    setIsSavingProfile(true);
+    try {
+      const response = await fetch(`${getApiUrl()}/admin/students/${student.userId}/profile`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          hostel: editHostel,
+          room: editRoom,
+        }),
+      });
+      if (response.ok) {
+        setStudent({
+          ...student,
+          hostel: editHostel || 'N/A',
+          roomNumber: editRoom || 'N/A',
+        });
+        setIsEditModalOpen(false);
+      }
+    } catch (err) {
+      console.warn('[AdminStudentDetail] Error updating student profile:', err);
+    } finally {
+      setIsSavingProfile(false);
     }
   };
 
@@ -189,14 +230,25 @@ export default function AdminStudentDetailPage() {
               </div>
             </div>
 
-            <Button
-              fullWidth
-              variant={student.status === 'Active' ? 'danger' : 'secondary'}
-              size="sm"
-              onClick={toggleAccountStatus}
-            >
-              {student.status === 'Active' ? 'Suspend Student Account' : 'Activate Account'}
-            </Button>
+            <div className="space-y-2">
+              <Button
+                fullWidth
+                variant="outline"
+                size="sm"
+                leftIcon={<Edit3 className="w-3.5 h-3.5" />}
+                onClick={openEditModal}
+              >
+                Edit Room & Hostel
+              </Button>
+              <Button
+                fullWidth
+                variant={student.status === 'Active' ? 'danger' : 'secondary'}
+                size="sm"
+                onClick={toggleAccountStatus}
+              >
+                {student.status === 'Active' ? 'Suspend Student Account' : 'Activate Account'}
+              </Button>
+            </div>
           </Card>
 
           {/* Right Main Column: Tabbed Views */}
@@ -359,6 +411,52 @@ export default function AdminStudentDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Edit Hostel & Room Modal */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        title={`Update Hostel & Room — ${student.name}`}
+        maxWidth="sm"
+      >
+        <form onSubmit={handleSaveProfile} className="space-y-4 pt-1">
+          <Input
+            name="hostel"
+            label="Hostel Block"
+            placeholder="e.g. Boys Hostel A"
+            value={editHostel}
+            onChange={(e) => setEditHostel(e.target.value)}
+            leftIcon={<Building2 className="w-4 h-4 text-slate-400" />}
+          />
+          <Input
+            name="room"
+            label="Room Number"
+            placeholder="e.g. A-204"
+            value={editRoom}
+            onChange={(e) => setEditRoom(e.target.value)}
+            leftIcon={<Home className="w-4 h-4 text-slate-400" />}
+          />
+          <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEditModalOpen(false)}
+              disabled={isSavingProfile}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              disabled={isSavingProfile}
+            >
+              {isSavingProfile ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </AdminShell>
   );
 }

@@ -22,6 +22,8 @@ interface TokenAttempt {
   studentName: string;
   rollNumber: string;
   hostel: string;
+  room?: string;
+  roomNumber?: string;
   mealType: string;
   message: string;
 }
@@ -164,7 +166,9 @@ export default function AdminTokenAttemptsPage() {
                     </TableCell>
                     <TableCell>
                       <div className="font-bold text-[#0b1c30]">{att.studentName}</div>
-                      <div className="text-xs text-[#777587] font-mono">{att.rollNumber} • {att.hostel}</div>
+                      <div className="text-xs text-[#777587] font-mono">
+                        {att.rollNumber} • {att.hostel}{att.roomNumber && att.roomNumber !== 'N/A' ? ` (Rm ${att.roomNumber})` : ''}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <Badge variant="primary" size="sm">{att.mealType}</Badge>
@@ -226,6 +230,12 @@ export default function AdminTokenAttemptsPage() {
             <div className="flex justify-between text-[#464555]">
               <span>Roll Number:</span>
               <span className="font-mono font-bold text-[#0b1c30]">{selectedAttempt?.rollNumber}</span>
+            </div>
+            <div className="flex justify-between text-[#464555]">
+              <span>Hostel & Room:</span>
+              <span className="font-bold text-[#0b1c30]">
+                {selectedAttempt?.hostel}{selectedAttempt?.roomNumber && selectedAttempt?.roomNumber !== 'N/A' ? ` • Rm ${selectedAttempt?.roomNumber}` : ''}
+              </span>
             </div>
             <div className="flex justify-between text-[#464555]">
               <span>Meal Session:</span>

@@ -12,6 +12,7 @@ export interface UserProfile {
   name: string;
   email: string;
   rollNumber: string;
+  hostel?: string;
   roomNumber: string;
   phoneNumber: string;
   // imageUrl: string;

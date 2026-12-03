@@ -74,7 +74,7 @@ export default function AdminStudentsPage() {
   // Derive unique hostels from loaded students for filter options
   const hostelOptions = [
     { value: 'ALL', label: 'All Hostels' },
-    ...Array.from(new Set(students.map((s) => s.hostel).filter(Boolean))).map((h) => ({
+    ...Array.from(new Set(students.map((s) => s.hostel).filter((h) => Boolean(h) && h !== 'N/A'))).map((h) => ({
       value: h,
       label: h,
     })),
@@ -159,8 +159,19 @@ export default function AdminStudentsPage() {
                     <TableCell className="font-mono text-xs font-semibold text-blue-700">
                       {s.rollNumber}
                     </TableCell>
-                    <TableCell className="text-xs text-gray-600">
-                      {s.hostel} ({s.roomNumber})
+                    <TableCell className="text-xs text-gray-700 font-medium">
+                      {s.hostel !== 'N/A' ? (
+                        <span>
+                          {s.hostel}
+                          {s.roomNumber && s.roomNumber !== 'N/A' && (
+                            <span className="text-gray-500 font-normal"> • Room {s.roomNumber}</span>
+                          )}
+                        </span>
+                      ) : s.roomNumber && s.roomNumber !== 'N/A' ? (
+                        <span>Room {s.roomNumber}</span>
+                      ) : (
+                        <span className="text-gray-400 italic">Not Assigned</span>
+                      )}
                     </TableCell>
                     <TableCell className="text-xs text-gray-600">{s.mealPlan}</TableCell>
                     <TableCell>

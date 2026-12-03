@@ -55,6 +55,8 @@ interface TokenAttempt {
   studentName: string;
   rollNumber: string;
   hostel: string;
+  room?: string;
+  roomNumber?: string;
   mealType: string;
   scannedByStaffName: string;
   scannedAt: string;
@@ -402,7 +404,7 @@ export default function AdminDashboardPage() {
                       </span>
                       <div className="min-w-0">
                         <Typography variant="body-small" color="primary" className="truncate font-semibold">{att.studentName}</Typography>
-                        <Typography variant="caption" color="muted" className="truncate">{att.rollNumber} · {att.hostel} · {att.mealType}</Typography>
+                        <Typography variant="caption" color="muted" className="truncate">{att.rollNumber} · {att.hostel}{att.roomNumber && att.roomNumber !== 'N/A' ? ` (Rm ${att.roomNumber})` : ''} · {att.mealType}</Typography>
                       </div>
                     </div>
 
