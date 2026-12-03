@@ -1,20 +1,24 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { StudentShell } from '@/components/shells/StudentShell';
-import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/Select';
+import { Badge } from '@/components/ui/Badge';
 import { LoadingState } from '@/components/ui/LoadingState';
+import { useUserStore } from '@/store/useUserStore';
 import {
   getAllMealSettings,
+  fetchAllActiveMealStatuses,
+  isMealActive,
+  parseDateTime,
   MealSetting,
+  BookingStatusResult,
   parseMealItems,
-  formatTimeDisplay,
   formatDisplayDate,
   formatWindowDisplay,
+  getMealDateFormatted,
 } from '@/lib/mealService';
 import {
   Clock,
@@ -24,39 +28,37 @@ import {
   Sun,
   Moon,
   Coffee,
-  Ticket,
+  Utensils,
   CheckCircle2,
+  QrCode,
+  Eye,
+  RefreshCw,
+  AlertTriangle,
+  Calendar,
 } from 'lucide-react';
 
-function getDynamicBookingDates() {
-  const today = new Date();
-  const dates = [];
-
-  for (let i = 0; i < 3; i++) {
-    const d = new Date(today);
-    d.setDate(today.getDate() + i);
-
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    const isoDate = `${year}-${month}-${day}`;
-
-    const dayName = d.toLocaleDateString('en-IN', { weekday: 'short' });
-    const dayNum = d.getDate();
-    const monthName = d.toLocaleDateString('en-IN', { month: 'short' });
-
-    const tag = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : dayName;
-    const formattedDate = `${dayNum} ${monthName} ${year}`;
-
-    dates.push({
-      value: isoDate,
-      label: `${dayName}, ${formattedDate} (${tag})`,
-      formattedDate: `${dayNum} ${monthName} ${year}`,
-      tag,
-    });
+function MealIcon({ type }: { type: string }) {
+  switch (type.toLowerCase()) {
+    case 'breakfast':
+      return <Coffee className="w-4 h-4 text-amber-600 shrink-0" />;
+    case 'lunch':
+      return <Sun className="w-4 h-4 text-emerald-600 shrink-0" />;
+    case 'dinner':
+      return <Moon className="w-4 h-4 text-indigo-600 shrink-0" />;
+    default:
+      return <Utensils className="w-4 h-4 text-slate-600 shrink-0" />;
   }
+}
 
-  return dates;
+type WindowState = 'open' | 'upcoming' | 'closed';
+
+function getMealWindowState(meal: MealSetting, now: Date = new Date()): WindowState {
+  const start = parseDateTime(meal.booking_start_at || meal.bookingStartAt);
+  const end = parseDateTime(meal.booking_end_at || meal.bookingEndAt);
+  if (!start || !end) return 'closed';
+  if (now < start) return 'upcoming';
+  if (now > end) return 'closed';
+  return 'open';
 }
 
 function MealBookingContent() {
@@ -64,254 +66,340 @@ function MealBookingContent() {
   const searchParams = useSearchParams();
   const initialMealId = searchParams.get('mealId') || searchParams.get('id');
 
+  const { user, isSynced } = useUserStore();
+  const currentUserId = user?.user_id || user?.userId || user?.id;
+
   const [meals, setMeals] = useState<MealSetting[]>([]);
+  const [statusMap, setStatusMap] = useState<Record<string | number, BookingStatusResult>>({});
   const [isLoading, setIsLoading] = useState(true);
-
-  const bookingDates = useMemo(() => getDynamicBookingDates(), []);
-
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedMealId, setSelectedMealId] = useState<string>(initialMealId || '');
-  const [selectedDate, setSelectedDate] = useState<string>(bookingDates[0].value);
-  const [showFullMenu, setShowFullMenu] = useState<boolean>(false);
+
+  const loadMeals = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError(null);
+    try {
+      const fetched = await getAllMealSettings();
+      setMeals(fetched);
+
+      const now = new Date();
+      const openMeals = fetched.filter((m) => isMealActive(m, now));
+
+      setSelectedMealId((prev) => {
+        if (prev && fetched.some((m) => String(m.meal_id ?? m.mealId ?? m.id) === prev)) {
+          return prev;
+        }
+        const preferred = openMeals[0] || fetched[0];
+        return preferred ? String(preferred.meal_id ?? preferred.mealId ?? preferred.id) : '';
+      });
+
+      if (currentUserId && openMeals.length > 0) {
+        const statuses = await fetchAllActiveMealStatuses(String(currentUserId), openMeals);
+        setStatusMap(statuses);
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to load configured meal schedule.';
+      console.warn('[MealBooking] Error fetching meals:', err);
+      setLoadError(msg);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [currentUserId]);
 
   useEffect(() => {
-    async function loadMeals() {
-      setIsLoading(true);
-      try {
-        const fetched = await getAllMealSettings();
-        setMeals(fetched);
-        if (fetched.length > 0 && !selectedMealId) {
-          const firstId = fetched[0].meal_id ?? fetched[0].mealId ?? fetched[0].id;
-          setSelectedMealId(String(firstId));
-        }
-      } catch (err) {
-        console.warn('[MealBooking] Error fetching meals:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadMeals();
-  }, [selectedMealId]);
+    if (!isSynced) return;
+    const timer = setTimeout(() => {
+      void loadMeals();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [isSynced, loadMeals]);
 
   const selectedMeal = useMemo(
     () => meals.find((m) => String(m.meal_id ?? m.mealId ?? m.id) === String(selectedMealId)) || meals[0],
     [meals, selectedMealId]
   );
 
-  const selectedDateObj = useMemo(
-    () => bookingDates.find((d) => d.value === selectedDate) || bookingDates[0],
-    [bookingDates, selectedDate]
-  );
-
-  const handleProceedToDetails = () => {
-    if (!selectedMeal) return;
-    const id = selectedMeal.meal_id ?? selectedMeal.mealId ?? selectedMeal.id;
-    router.push(`/user/meal-settings/${id}?date=${selectedDate}`);
-  };
-
-  const getMealIcon = (type: string) => {
-    switch (type.toLowerCase()) {
-      case 'breakfast':
-        return <Coffee className="w-4 h-4 text-emerald-600 shrink-0" />;
-      case 'lunch':
-        return <Sun className="w-4 h-4 text-emerald-600 shrink-0" />;
-      case 'dinner':
-        return <Moon className="w-4 h-4 text-emerald-600 shrink-0" />;
-      default:
-        return <Ticket className="w-4 h-4 text-emerald-600 shrink-0" />;
-    }
-  };
-
   if (isLoading) {
-    return <LoadingState message="Loading configured meals..." />;
+    return <LoadingState message="Loading meal schedule..." />;
+  }
+
+  if (loadError) {
+    return (
+      <div className="bg-white border border-red-200 rounded-xl p-6 text-center space-y-3 max-w-lg mx-auto">
+        <AlertTriangle className="w-8 h-8 text-red-500 mx-auto" />
+        <h3 className="text-base font-bold text-slate-900">Unable to Load Meal Schedule</h3>
+        <p className="text-xs text-slate-600">{loadError}</p>
+        <div className="flex items-center justify-center gap-2 pt-1">
+          <Button size="sm" variant="primary" onClick={loadMeals} leftIcon={<RefreshCw className="w-3.5 h-3.5" />}>
+            Retry
+          </Button>
+          <Link href="/dashboard/student">
+            <Button size="sm" variant="outline">Back to Home</Button>
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   if (meals.length === 0) {
     return (
-      <Card className="max-w-xl mx-auto p-6 text-center space-y-3">
-        <h3 className="text-base font-bold text-slate-900">No Meals Available</h3>
-        <p className="text-xs text-slate-500">There are currently no configured meal settings in the backend.</p>
+      <div className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-3 max-w-lg mx-auto">
+        <Utensils className="w-8 h-8 text-slate-400 mx-auto" />
+        <h3 className="text-base font-bold text-slate-900">No Meals Configured</h3>
+        <p className="text-xs text-slate-500">
+          There are currently no meal sessions scheduled by mess administration.
+        </p>
         <Link href="/dashboard/student">
-          <Button size="sm" variant="outline">
-            Return to Dashboard
-          </Button>
+          <Button size="sm" variant="outline">Return to Home</Button>
         </Link>
-      </Card>
+      </div>
     );
   }
 
-  const mealType = String(selectedMeal?.meal_type || selectedMeal?.mealType || 'Meal');
-  const price = typeof selectedMeal?.price === 'number' ? selectedMeal.price.toFixed(0) : String(selectedMeal?.price || '0');
+  const now = new Date();
+  const selectedId = selectedMeal?.meal_id ?? selectedMeal?.mealId ?? selectedMeal?.id ?? '';
+  const selectedWindowState = selectedMeal ? getMealWindowState(selectedMeal, now) : 'closed';
+  const selectedStatus = statusMap[selectedId];
+  const isAlreadyBooked = Boolean(selectedStatus?.isBooked);
+  const bookingId =
+    selectedStatus?.booking?.mealBookingId ??
+    selectedStatus?.booking?.meal_booking_id ??
+    selectedStatus?.booking?.bookingId ??
+    selectedStatus?.booking?.id ??
+    '';
+
+  const mealTypeRaw = String(selectedMeal?.meal_type || selectedMeal?.mealType || 'Meal');
+  const mealType = mealTypeRaw.charAt(0).toUpperCase() + mealTypeRaw.slice(1);
+  const price =
+    typeof selectedMeal?.price === 'number'
+      ? selectedMeal.price.toFixed(0)
+      : parseFloat(String(selectedMeal?.price || 0)).toFixed(0);
   const items = parseMealItems(selectedMeal?.meal_items ?? selectedMeal?.mealItems);
   const mealStart = selectedMeal?.meal_start_at || selectedMeal?.mealStartAt;
   const mealEnd = selectedMeal?.meal_end_at || selectedMeal?.mealEndAt;
+  const bookingStart = selectedMeal?.booking_start_at || selectedMeal?.bookingStartAt;
+  const bookingEnd = selectedMeal?.booking_end_at || selectedMeal?.bookingEndAt;
+  const servingDate = selectedMeal ? getMealDateFormatted(selectedMeal) : '';
 
   return (
-    <Card className="max-w-xl mx-auto space-y-6">
-      <CardHeader
-        title="Digital Meal Pass Booking"
-        subtitle="Select meal session & date"
-      />
-
-      <CardContent className="space-y-6 pt-1">
-        {/* 1. Meal Session Selection */}
-        <div className="space-y-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
-            1. Select Configured Meal
-          </label>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {meals.map((m, idx) => {
-              const id = String(m.meal_id ?? m.mealId ?? m.id ?? idx);
-              const isSelected = id === String(selectedMealId);
-              const mType = String(m.meal_type || m.mealType || 'Meal');
-              const mPrice = typeof m.price === 'number' ? m.price : String(m.price || 0);
-
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setSelectedMealId(id)}
-                  className={`p-3.5 text-left border rounded-xl transition-all relative flex flex-col justify-between h-24 ${
-                    isSelected
-                      ? 'border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-600/30 text-slate-900 shadow-xs'
-                      : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50 hover:border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between w-full">
-                    <div className="flex items-center gap-1.5">
-                      {getMealIcon(mType)}
-                      <span className="text-xs font-bold capitalize text-slate-900">{mType}</span>
-                    </div>
-                    {isSelected && <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />}
-                  </div>
-
-                  <div className="mt-auto">
-                    <div className="text-sm font-extrabold text-slate-900">₹{mPrice}</div>
-                    <div className="text-[11px] text-slate-500 font-medium">{formatTimeDisplay(m.meal_start_at || m.mealStartAt)}</div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Left Column: Configured Meal Sessions */}
+      <div className="lg:col-span-7 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-slate-900">
+            Select Meal Session ({meals.length})
+          </h2>
+          <button
+            type="button"
+            onClick={loadMeals}
+            className="text-xs font-medium text-slate-500 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer"
+          >
+            <RefreshCw className="w-3 h-3" />
+            <span>Refresh</span>
+          </button>
         </div>
 
-        {/* 2. Date Selection */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              2. Select Date
-            </label>
-            <span className="text-[11px] text-emerald-700 font-semibold">{selectedDateObj.tag}</span>
-          </div>
+        <div className="space-y-2.5">
+          {meals.map((m, idx) => {
+            const id = String(m.meal_id ?? m.mealId ?? m.id ?? idx);
+            const isSelected = id === String(selectedId);
+            const mTypeRaw = String(m.meal_type || m.mealType || 'Meal');
+            const mType = mTypeRaw.charAt(0).toUpperCase() + mTypeRaw.slice(1);
+            const mPrice =
+              typeof m.price === 'number'
+                ? m.price.toFixed(0)
+                : parseFloat(String(m.price || 0)).toFixed(0);
+            const mStart = m.meal_start_at || m.mealStartAt;
+            const mEnd = m.meal_end_at || m.mealEndAt;
+            const bStart = m.booking_start_at || m.bookingStartAt;
+            const bEnd = m.booking_end_at || m.bookingEndAt;
+            const winState = getMealWindowState(m, now);
+            const booked = Boolean(statusMap[id]?.isBooked);
 
-          <Select
-            aria-label="Select Meal Date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            options={bookingDates.map((d) => ({
-              value: d.value,
-              label: d.label,
-            }))}
-          />
-        </div>
-
-        {/* Venue & Synchronized Windows Info */}
-        <div className="py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-          <div className="flex items-start gap-2.5">
-            <MapPin className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-            <div>
-              <span className="text-xs font-bold text-slate-900 block">Main Mess Hall</span>
-              <span className="text-[11px] text-slate-500">Hostel Dining Block, Ground Floor</span>
-            </div>
-          </div>
-          <div className="space-y-1.5 text-xs text-slate-700 pt-2 border-t border-slate-200/60">
-            <div className="flex items-center gap-2">
-              <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>
-                <strong className="text-slate-900">Serving Window:</strong>{' '}
-                {mealStart && mealEnd ? formatWindowDisplay(mealStart, mealEnd) : 'Scheduled Session'}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              <span>
-                <strong className="text-slate-900">Booking Window:</strong>{' '}
-                {selectedMeal?.booking_start_at || selectedMeal?.bookingStartAt
-                  ? formatWindowDisplay(
-                      selectedMeal.booking_start_at || selectedMeal.bookingStartAt,
-                      selectedMeal.booking_end_at || selectedMeal.bookingEndAt
-                    )
-                  : 'Active'}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Menu Preview */}
-        {items.length > 0 && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Included Menu ({items.length} items)
-              </span>
+            return (
               <button
+                key={id}
                 type="button"
-                onClick={() => setShowFullMenu(!showFullMenu)}
-                className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+                onClick={() => setSelectedMealId(id)}
+                className={`w-full text-left p-4 rounded-xl border transition-all cursor-pointer ${
+                  isSelected
+                    ? 'bg-white border-emerald-600 ring-1 ring-emerald-600 shadow-xs'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
+                }`}
               >
-                {showFullMenu ? 'Hide menu ↑' : 'View full menu →'}
-              </button>
-            </div>
-
-            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-              <div className="grid grid-cols-2 gap-2">
-                {items
-                  .slice(0, showFullMenu ? items.length : 4)
-                  .map((item: string, idx: number) => (
-                    <div key={idx} className="flex items-center gap-2 text-slate-800 font-medium">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
-                      <span className="truncate">{item}</span>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0 mt-0.5">
+                      <MealIcon type={mType} />
                     </div>
-                  ))}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-slate-900">{mType}</span>
+                        {booked ? (
+                          <Badge variant="primary" size="sm" icon={<CheckCircle2 className="w-3 h-3" />}>
+                            Booked
+                          </Badge>
+                        ) : winState === 'open' ? (
+                          <Badge variant="primary" size="sm">Open Now</Badge>
+                        ) : winState === 'upcoming' ? (
+                          <Badge variant="warning" size="sm">Upcoming</Badge>
+                        ) : (
+                          <Badge variant="neutral" size="sm">Closed</Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1 tabular-nums">
+                        Serving: {mStart && mEnd ? formatWindowDisplay(mStart, mEnd) : 'Scheduled'}
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
+                        Booking: {bStart && bEnd ? formatWindowDisplay(bStart, bEnd) : '—'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <span className="text-base font-bold text-slate-900 tabular-nums">₹{mPrice}</span>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Right Column: Selected Meal Summary & Checkout CTA */}
+      <div className="lg:col-span-5 lg:sticky lg:top-20">
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="p-5 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Selected Session
+              </p>
+              <h3 className="text-lg font-bold text-slate-900 mt-0.5">{mealType} Pass</h3>
+            </div>
+            <div className="text-right">
+              <span className="text-2xl font-bold text-slate-900 tabular-nums">₹{price}</span>
+            </div>
+          </div>
+
+          <div className="p-5 space-y-4">
+            {/* Key Schedule & Venue Details */}
+            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-3.5 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                  Meal Date
+                </span>
+                <span className="font-semibold text-slate-900">{formatDisplayDate(servingDate)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-slate-400" />
+                  Serving Window
+                </span>
+                <span className="font-semibold text-slate-900 tabular-nums">
+                  {mealStart && mealEnd ? formatWindowDisplay(mealStart, mealEnd) : 'Scheduled'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                  Dining Hall
+                </span>
+                <span className="font-semibold text-slate-900">
+                  {user?.hostel || 'Main Mess Hall'}
+                </span>
               </div>
             </div>
-          </div>
-        )}
 
-        {/* Summary CTA Box */}
-        <div className="bg-gradient-to-r from-emerald-700 to-teal-800 text-white rounded-xl p-5 space-y-4 shadow-md mt-4">
-          <div className="flex items-end justify-between border-b border-white/15 pb-3">
+            {/* Menu Items */}
             <div>
-              <span className="text-[11px] text-emerald-200 font-semibold uppercase tracking-wider block">
-                Total Payable
-              </span>
-              <div className="text-3xl font-extrabold text-white tracking-tight">₹{price}</div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                Included Menu ({items.length})
+              </p>
+              {items.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {items.map((item, idx) => (
+                    <span
+                      key={idx}
+                      className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-medium"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500">Standard mess menu items included.</p>
+              )}
             </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-white text-xs font-semibold">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
-              Razorpay Secure
-            </span>
-          </div>
 
-          <Button
-            fullWidth
-            variant="primary"
-            size="lg"
-            onClick={handleProceedToDetails}
-            className="h-12 text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-white shadow-sm flex items-center justify-center gap-2"
-          >
-            <span>Proceed to Meal Booking & Payment</span>
-            <ArrowRight className="w-4 h-4 ml-1" />
-          </Button>
+            {/* Action Area */}
+            <div className="pt-3 border-t border-slate-100 space-y-2.5">
+              {isAlreadyBooked ? (
+                <>
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span className="font-medium">
+                      You already have an active booking for this meal session.
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link href="/dashboard/student/qr" className="w-full">
+                      <Button fullWidth variant="primary" size="md" leftIcon={<QrCode className="w-4 h-4" />}>
+                        View QR Pass
+                      </Button>
+                    </Link>
+                    <Link
+                      href={`/dashboard/student/booking-details?mealBookingId=${bookingId}&mealId=${selectedId}`}
+                      className="w-full"
+                    >
+                      <Button fullWidth variant="outline" size="md" leftIcon={<Eye className="w-4 h-4" />}>
+                        Details
+                      </Button>
+                    </Link>
+                  </div>
+                </>
+              ) : selectedWindowState === 'open' ? (
+                <>
+                  <Button
+                    fullWidth
+                    variant="primary"
+                    size="lg"
+                    onClick={() => router.push(`/dashboard/student/book/${selectedId}`)}
+                    rightIcon={<ArrowRight className="w-4 h-4" />}
+                  >
+                    Continue to Checkout (₹{price})
+                  </Button>
+                  <p className="text-[11px] text-slate-400 flex items-center justify-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Secure Razorpay checkout · Instant QR pass</span>
+                  </p>
+                </>
+              ) : (
+                <div className="space-y-2">
+                  <Button fullWidth variant="secondary" size="lg" disabled>
+                    {selectedWindowState === 'upcoming'
+                      ? 'Booking Window Not Open Yet'
+                      : 'Booking Window Closed'}
+                  </Button>
+                  <p className="text-[11px] text-slate-500 text-center tabular-nums">
+                    Window: {bookingStart && bookingEnd ? formatWindowDisplay(bookingStart, bookingEnd) : 'Not active'}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
 export default function MealBookingPage() {
   return (
-    <StudentShell title="Meal Booking" showBack>
+    <StudentShell
+      title="Book a Meal"
+      subtitle="Browse scheduled dining sessions and reserve your digital entry pass."
+    >
       <Suspense fallback={<LoadingState message="Loading booking details..." />}>
         <MealBookingContent />
       </Suspense>

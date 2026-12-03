@@ -4,7 +4,6 @@ import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { StudentShell } from '@/components/shells/StudentShell';
-import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { LoadingState } from '@/components/ui/LoadingState';
@@ -12,55 +11,55 @@ import { XCircle, RefreshCw, Home, AlertCircle } from 'lucide-react';
 
 function FailedContent() {
   const searchParams = useSearchParams();
-  const mealType = searchParams.get('meal') || 'Lunch';
+  const mealType = searchParams.get('meal') || 'Meal';
+  const mealId = searchParams.get('mealId');
+  const retryHref = mealId ? `/dashboard/student/book/${mealId}` : '/dashboard/student/book';
 
   return (
-    <div className="space-y-4 text-center max-w-md mx-auto">
-      <Card className="p-6 space-y-4 border border-red-200 bg-red-50/50">
-        <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto">
-          <XCircle className="w-10 h-10" />
+    <div className="max-w-md mx-auto">
+      <div className="bg-white border border-red-200 rounded-xl p-6 space-y-5 text-center">
+        <div className="w-12 h-12 bg-red-50 border border-red-200 text-red-600 rounded-full flex items-center justify-center mx-auto">
+          <XCircle className="w-6 h-6" />
         </div>
 
-        <div className="space-y-1">
-          <Badge variant="error" size="md">
-            Payment Unsuccessful
-          </Badge>
-          <h2 className="text-xl font-bold text-red-900">Transaction Failed</h2>
-          <p className="text-xs text-red-700">
-            We could not process your payment for {mealType} pass.
+        <div className="space-y-1.5">
+          <Badge variant="error" size="sm">Payment Unsuccessful</Badge>
+          <h2 className="text-lg font-bold text-slate-900">Transaction Failed</h2>
+          <p className="text-xs text-slate-500">
+            We could not process your payment for the {mealType} pass.
           </p>
         </div>
 
-        <div className="p-4 bg-white border border-red-200 rounded-xl space-y-2 text-xs text-left">
-          <div className="flex items-center gap-2 text-red-800 font-semibold pb-2 border-b border-gray-100">
-            <AlertCircle className="w-4 h-4 text-red-600" />
-            <span>Reason for Failure:</span>
+        <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5 text-xs text-left">
+          <div className="flex items-center gap-1.5 text-slate-800 font-semibold">
+            <AlertCircle className="w-3.5 h-3.5 text-red-600" />
+            <span>What happened?</span>
           </div>
-          <p className="text-xs text-gray-600 leading-relaxed">
-            Payment gateway timeout or transaction declined. No funds were deducted from your account.
+          <p className="text-slate-600 leading-relaxed">
+            The payment gateway timed out or declined the transaction. No funds were captured.
           </p>
         </div>
 
-        <div className="space-y-2 pt-2">
-          <Link href={`/dashboard/student/payment?meal=${mealType}`} className="block">
-            <Button fullWidth variant="danger" size="lg" leftIcon={<RefreshCw className="w-4 h-4" />}>
-              Retry Payment
+        <div className="space-y-2">
+          <Link href={retryHref} className="block">
+            <Button fullWidth variant="danger" size="md" leftIcon={<RefreshCw className="w-4 h-4" />}>
+              Retry Booking
             </Button>
           </Link>
           <Link href="/dashboard/student" className="block">
-            <Button fullWidth variant="outline" leftIcon={<Home className="w-4 h-4" />}>
-              Back to Dashboard
+            <Button fullWidth variant="outline" size="md" leftIcon={<Home className="w-4 h-4" />}>
+              Back to Home
             </Button>
           </Link>
         </div>
-      </Card>
+      </div>
     </div>
   );
 }
 
 export default function PaymentFailedPage() {
   return (
-    <StudentShell title="Payment Failed">
+    <StudentShell title="Payment Failed" showBack backHref="/dashboard/student/book" backLabel="Back to Meal Schedule">
       <Suspense fallback={<LoadingState message="Loading payment failure status..." />}>
         <FailedContent />
       </Suspense>

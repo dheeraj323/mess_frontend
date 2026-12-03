@@ -4,7 +4,6 @@ import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { StudentShell } from '@/components/shells/StudentShell';
-import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { LoadingState } from '@/components/ui/LoadingState';
@@ -17,61 +16,67 @@ function SuccessContent() {
   const paymentId = searchParams.get('paymentId') || '';
 
   return (
-    <div className="space-y-4 text-center max-w-md mx-auto">
-      <Card className="p-6 space-y-4 border-t-4 border-t-emerald-600">
-        <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
-          <CheckCircle2 className="w-10 h-10" />
+    <div className="max-w-md mx-auto">
+      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 text-center">
+        <div className="w-12 h-12 bg-emerald-50 border border-emerald-200 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+          <CheckCircle2 className="w-6 h-6" />
         </div>
 
-        <div className="space-y-1">
-          <Badge variant="secondary">Payment Successful</Badge>
-          <h2 className="text-xl font-bold text-gray-900">Meal Pass Confirmed!</h2>
-          <p className="text-xs text-gray-500">
-            Your {mealType} pass has been booked successfully.
+        <div className="space-y-1.5">
+          <Badge variant="primary" size="sm">Payment Successful</Badge>
+          <h2 className="text-lg font-bold text-slate-900">Meal Pass Confirmed</h2>
+          <p className="text-xs text-slate-500">
+            Your {mealType} pass has been booked and issued.
           </p>
         </div>
 
-        <div className="p-4 bg-gray-50 border border-gray-200 rounded-xl space-y-2 text-xs text-left">
+        <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2 text-xs text-left">
           {bookingId && (
-            <div className="flex justify-between text-gray-600">
-              <span>Booking Ref:</span>
-              <span className="font-mono font-bold text-gray-900">#{bookingId}</span>
+            <div className="flex justify-between text-slate-500">
+              <span>Booking Ref</span>
+              <span className="font-mono font-semibold text-slate-900">#{bookingId}</span>
             </div>
           )}
           {paymentId && (
-            <div className="flex justify-between text-gray-600">
-              <span>Payment Ref:</span>
-              <span className="font-mono font-bold text-gray-900">#{paymentId}</span>
+            <div className="flex justify-between text-slate-500">
+              <span>Payment Ref</span>
+              <span className="font-mono font-semibold text-slate-900">#{paymentId}</span>
             </div>
           )}
-          <div className="flex justify-between text-gray-600">
-            <span>Payment Method:</span>
-            <span className="font-semibold text-emerald-700">Razorpay Gateway</span>
+          <div className="flex justify-between text-slate-500">
+            <span>Payment Method</span>
+            <span className="font-semibold text-emerald-700">Razorpay</span>
           </div>
         </div>
 
-        <div className="space-y-2 pt-2">
+        <div className="space-y-2">
           {bookingId ? (
             <Link href={`/dashboard/student/booking-details?mealBookingId=${bookingId}`} className="block">
-              <Button fullWidth variant="primary" size="lg" leftIcon={<QrCode className="w-5 h-5" />}>
-                View Booking Pass Details
+              <Button fullWidth variant="primary" size="md" leftIcon={<QrCode className="w-4 h-4" />}>
+                View Booking Details
               </Button>
             </Link>
-          ) : null}
+          ) : (
+            <Link href="/dashboard/student/qr" className="block">
+              <Button fullWidth variant="primary" size="md" leftIcon={<QrCode className="w-4 h-4" />}>
+                Open QR Pass
+              </Button>
+            </Link>
+          )}
           <Link href="/dashboard/student" className="block">
-            <Button fullWidth variant="outline" leftIcon={<Home className="w-4 h-4" />}>
-              Back to Dashboard
+            <Button fullWidth variant="outline" size="md" leftIcon={<Home className="w-4 h-4" />}>
+              Back to Home
             </Button>
           </Link>
         </div>
-      </Card>
+      </div>
     </div>
   );
 }
 
 export default function PaymentSuccessPage() {
   return (
-    <StudentShell title="Payment Confirmed">
+    <StudentShell title="Payment Confirmed" showBack backHref="/dashboard/student">
       <Suspense fallback={<LoadingState message="Loading receipt details..." />}>
         <SuccessContent />
       </Suspense>

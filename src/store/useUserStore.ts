@@ -142,20 +142,31 @@ export const useUserStore = create<UserState>((set) => ({
             ? '/dashboard/staff/scanner'
             : '/dashboard/student');
 
+      const dbUser = result?.data || result?.user || result?.data?.user || {};
       const rawUserId =
         result?.user_id ||
         result?.userId ||
         result?.id ||
-        result?.data?.user_id ||
-        result?.data?.userId ||
-        result?.data?.id ||
-        result?.user?.user_id ||
-        result?.user?.id ||
-        result?.data?.user?.user_id ||
-        result?.data?.user?.id;
-       console.log(rawUserId,"raw user id ")
+        dbUser?.user_id ||
+        dbUser?.userId ||
+        dbUser?.id;
+
+      const mergedUser: UserProfile = {
+        ...payload,
+        name: dbUser?.name || payload.name,
+        email: dbUser?.email || payload.email,
+        rollNumber: dbUser?.rollNumber || dbUser?.roll_number || payload.rollNumber,
+        hostel: dbUser?.hostel || payload.hostel,
+        roomNumber: dbUser?.room || dbUser?.roomNumber || dbUser?.room_number || payload.roomNumber,
+        phoneNumber:
+          (dbUser?.phoneNumber && !String(dbUser.phoneNumber).startsWith('clerk_') ? dbUser.phoneNumber : '') ||
+          payload.phoneNumber,
+        ...(rawUserId ? { user_id: rawUserId, userId: rawUserId, id: rawUserId } : {}),
+        role: assignedRole,
+      };
+
       set({
-        user: { ...payload, ...(rawUserId ? { user_id: rawUserId, userId: rawUserId, id: rawUserId } : {}), role: assignedRole },
+        user: mergedUser,
         role: assignedRole,
         dashboardUrl: targetDashboardUrl,
         isSynced: true,

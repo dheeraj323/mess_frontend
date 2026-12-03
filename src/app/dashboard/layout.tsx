@@ -17,6 +17,8 @@ export default function DashboardLayout({
     const { sessionId, getToken } = useAuth();
 
     // Zustand global state & actions
+    const storeUser = useUserStore((state) => state.user);
+    const storeRole = useUserStore((state) => state.role);
     const isSynced = useUserStore((state) => state.isSynced);
     const syncUserWithBackend = useUserStore((state) => state.syncUserWithBackend);
     const setIsSynced = useUserStore((state) => state.setIsSynced);
@@ -29,33 +31,46 @@ export default function DashboardLayout({
             if (isLoaded && isSignedIn && user && !hasSyncedRef.current) {
                 hasSyncedRef.current = true;
 
-                try {
-                    const token = await getToken();
+                // If store already synced this exact Clerk user with a backend userId, skip re-POSTing
+                // and only validate role routing.
+                const alreadySyncedForUser =
+                    isSynced && storeUser?.auth_user_id === user.id && Boolean(storeUser?.userId || storeUser?.user_id);
 
-                    const payload: UserProfile = {
-                        auth_user_id: user.id,
-                        sessionId: sessionId || '',
-                        sessionToken: token || '',
-                        unsafeMetadata: (user.unsafeMetadata as Record<string, unknown>) || {},
-                        name: user.fullName || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
-                        email: user.primaryEmailAddress?.emailAddress || '',
-                        rollNumber: (user.unsafeMetadata?.rollNumber as string) || '',
-                        hostel: (user.unsafeMetadata?.hostel as string) || '',
-                        roomNumber: (user.unsafeMetadata?.roomNumber as string) || '',
-                        // Try multiple sources for phoneNumber: unsafeMetadata (set at sign-up),
-                        // then Clerk's primary phone, then externalAccounts phone
-                        phoneNumber:
-                            (user.unsafeMetadata?.phoneNumber as string) ||
-                            user.primaryPhoneNumber?.phoneNumber ||
-                            (user.externalAccounts?.[0]?.publicMetadata?.phoneNumber as string) ||
-                            '',
-                        role: (user.unsafeMetadata?.role as UserRole) || undefined,
-                        // imageUrl: user.imageUrl || '',
-                        createdAt: user.createdAt ? new Date(user.createdAt).getTime() : undefined,
-                        updatedAt: user.updatedAt ? new Date(user.updatedAt).getTime() : undefined,
-                    };
-                    // Sync with backend and receive verified role & dashboardUrl
-                    const { role: assignedRole, dashboardUrl: targetDashboardUrl } = await syncUserWithBackend(payload);
+                try {
+                    let assignedRole: UserRole = storeRole || 'student';
+                    let targetDashboardUrl =
+                        assignedRole === 'admin'
+                            ? '/dashboard/admin'
+                            : assignedRole === 'staff'
+                              ? '/dashboard/staff/scanner'
+                              : '/dashboard/student';
+
+                    if (!alreadySyncedForUser) {
+                        const token = await getToken();
+
+                        const payload: UserProfile = {
+                            auth_user_id: user.id,
+                            sessionId: sessionId || '',
+                            sessionToken: token || '',
+                            unsafeMetadata: (user.unsafeMetadata as Record<string, unknown>) || {},
+                            name: user.fullName || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
+                            email: user.primaryEmailAddress?.emailAddress || '',
+                            rollNumber: (user.unsafeMetadata?.rollNumber as string) || '',
+                            hostel: (user.unsafeMetadata?.hostel as string) || '',
+                            roomNumber: (user.unsafeMetadata?.roomNumber as string) || '',
+                            phoneNumber:
+                                (user.unsafeMetadata?.phoneNumber as string) ||
+                                user.primaryPhoneNumber?.phoneNumber ||
+                                (user.externalAccounts?.[0]?.publicMetadata?.phoneNumber as string) ||
+                                '',
+                            role: (user.unsafeMetadata?.role as UserRole) || undefined,
+                            createdAt: user.createdAt ? new Date(user.createdAt).getTime() : undefined,
+                            updatedAt: user.updatedAt ? new Date(user.updatedAt).getTime() : undefined,
+                        };
+                        const syncResult = await syncUserWithBackend(payload);
+                        assignedRole = syncResult.role;
+                        targetDashboardUrl = syncResult.dashboardUrl;
+                    }
 
                     // Check conditional routing based on backend response
                     const isRootDashboard = pathname === '/dashboard' || pathname === '/dashboard/';
@@ -78,7 +93,7 @@ export default function DashboardLayout({
         }
 
         syncAndRoute();
-    }, [isLoaded, isSignedIn, user, sessionId, getToken, syncUserWithBackend, setIsSynced, router, pathname]);
+    }, [isLoaded, isSignedIn, user, sessionId, getToken, syncUserWithBackend, setIsSynced, router, pathname, isSynced, storeUser, storeRole]);
 
     if (!isLoaded || !isSynced || isRedirecting) {
         return <DashboardSkeleton />;

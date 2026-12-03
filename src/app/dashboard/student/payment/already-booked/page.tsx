@@ -4,7 +4,6 @@ import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { StudentShell } from '@/components/shells/StudentShell';
-import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { LoadingState } from '@/components/ui/LoadingState';
@@ -21,65 +20,59 @@ function AlreadyBookedContent() {
   const studentName = user?.name || 'Student';
 
   return (
-    <div className="space-y-4 text-center">
-      <Card className="p-6 space-y-4 border-2 border-[#d97706] bg-[#ffd4a4]/20 shadow-floating">
-        <div className="w-20 h-20 bg-[#d97706] text-white rounded-full flex items-center justify-center mx-auto shadow-md">
-          <AlertTriangle className="w-10 h-10" />
+    <div className="max-w-md mx-auto">
+      <div className="bg-white border border-amber-200 rounded-xl p-6 space-y-5 text-center">
+        <div className="w-12 h-12 bg-amber-50 border border-amber-200 text-amber-600 rounded-full flex items-center justify-center mx-auto">
+          <AlertTriangle className="w-6 h-6" />
         </div>
 
-        <div className="space-y-1">
-          <Badge variant="warning" size="md">
-            PASS ALREADY BOOKED
-          </Badge>
-          <h2 className="text-xl font-extrabold text-[#684000]">You Already Have an Active Pass</h2>
-          <p className="text-xs text-[#684000]">
-            You have already booked a {mealType} pass for {date}. Duplicate bookings are not required.
+        <div className="space-y-1.5">
+          <Badge variant="warning" size="sm">Already Booked</Badge>
+          <h2 className="text-lg font-bold text-slate-900">Active Pass Found</h2>
+          <p className="text-xs text-slate-500">
+            You already have a {mealType} booking for {date}.
           </p>
         </div>
 
-        <div className="p-4 bg-white border border-[#d97706]/30 rounded-xl space-y-2 text-xs text-left">
-          <div className="flex justify-between text-[#464555]">
-            <span>Existing Booking Ref:</span>
-            <span className="font-mono font-bold text-[#0b1c30]">{bookingRef}</span>
+        <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2 text-xs text-left">
+          <div className="flex justify-between text-slate-500">
+            <span>Booking Ref</span>
+            <span className="font-mono font-semibold text-slate-900">{bookingRef}</span>
           </div>
-          <div className="flex justify-between text-[#464555]">
-            <span>Student Name:</span>
-            <span className="font-bold text-[#0b1c30]">{studentName}</span>
+          <div className="flex justify-between text-slate-500">
+            <span>Student</span>
+            <span className="font-semibold text-slate-900">{studentName}</span>
           </div>
-          <div className="flex justify-between text-[#464555]">
-            <span>Meal Session:</span>
-            <span className="font-bold text-[#0b1c30]">{mealType} Pass</span>
+          <div className="flex justify-between text-slate-500">
+            <span>Session</span>
+            <span className="font-semibold text-slate-900">{mealType}</span>
           </div>
-          <div className="flex justify-between text-[#464555]">
-            <span>Date & Timing:</span>
-            <span className="font-bold text-[#0b1c30]">{date} (12:30 PM)</span>
-          </div>
-          <div className="flex justify-between text-[#464555]">
-            <span>Pass Status:</span>
-            <span className="font-bold text-[#006c49]">Active & Ready to Scan</span>
+          <div className="flex justify-between text-slate-500">
+            <span>Status</span>
+            <span className="font-semibold text-emerald-700">Active & Ready</span>
           </div>
         </div>
 
-        <div className="space-y-2 pt-2">
+        <div className="space-y-2">
           <Link href="/dashboard/student/qr" className="block">
-            <Button fullWidth variant="primary" size="lg" leftIcon={<QrCode className="w-5 h-5" />}>
-              Access Existing QR Token
+            <Button fullWidth variant="primary" size="md" leftIcon={<QrCode className="w-4 h-4" />}>
+              Open QR Pass
             </Button>
           </Link>
           <Link href="/dashboard/student" className="block">
-            <Button fullWidth variant="outline" leftIcon={<Home className="w-4 h-4" />}>
-              Return to Dashboard
+            <Button fullWidth variant="outline" size="md" leftIcon={<Home className="w-4 h-4" />}>
+              Return to Home
             </Button>
           </Link>
         </div>
-      </Card>
+      </div>
     </div>
   );
 }
 
 export default function AlreadyBookedPage() {
   return (
-    <StudentShell title="Booking Notice" showBack>
+    <StudentShell title="Booking Notice" showBack backHref="/dashboard/student">
       <Suspense fallback={<LoadingState message="Loading booking status..." />}>
         <AlreadyBookedContent />
       </Suspense>
