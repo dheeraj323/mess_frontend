@@ -1,10 +1,13 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import { StaffShell } from '@/components/shells/StaffShell';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import { useUserStore } from '@/store/useUserStore';
 import { formatDisplayDate, formatTimeDisplay } from '@/lib/mealService';
 import {
   QrCode,
@@ -12,7 +15,6 @@ import {
   CameraOff,
   Zap,
   ZapOff,
-  CheckCircle2,
   XCircle,
   Loader2,
   WifiOff,
@@ -21,11 +23,13 @@ import {
   ChevronRight,
   ShieldAlert,
   BadgeCheck,
+  History,
+  ArrowRight,
 } from 'lucide-react';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
 
-type ScannerMode = 'camera' | 'manual';
+type MobileTab = 'camera' | 'manual';
 type CameraState = 'idle' | 'requesting' | 'active' | 'denied' | 'verifying' | 'network_error';
 type InvalidReason = 'already_used' | 'expired' | 'wrong_date' | 'payment_unsuccessful' | 'invalid_token';
 
@@ -45,95 +49,180 @@ interface VerifiedBooking {
   activeMealDate: string;
 }
 
+interface RecentScanEntry {
+  id: string;
+  valid: boolean;
+  label: string;
+  sublabel: string;
+  time: string;
+}
+
 const INVALID_COPY: Record<InvalidReason, { title: string; desc: string; tag: string }> = {
-  already_used:         { title: 'Pass Already Used',       desc: 'This single-use pass was already consumed earlier today.',             tag: 'ALREADY USED' },
-  expired:              { title: 'Session Expired',          desc: 'The meal window has closed. This pass can no longer be accepted.',      tag: 'EXPIRED' },
-  wrong_date:           { title: 'Wrong Date',               desc: 'This pass is booked for a different date.',                            tag: 'DATE MISMATCH' },
-  payment_unsuccessful: { title: 'Payment Not Confirmed',    desc: 'Transaction is pending or failed. Student must retry payment.',        tag: 'UNPAID' },
-  invalid_token:        { title: 'Unrecognised QR',          desc: 'Token hash not found in the system. May be forged or expired.',       tag: 'INVALID' },
+  already_used: {
+    title: 'Pass Already Used',
+    desc: 'This single-use pass was already consumed earlier today.',
+    tag: 'ALREADY USED',
+  },
+  expired: {
+    title: 'Session Expired',
+    desc: 'The meal window has closed. This pass can no longer be accepted.',
+    tag: 'EXPIRED',
+  },
+  wrong_date: {
+    title: 'Wrong Date',
+    desc: 'This pass is booked for a different date.',
+    tag: 'DATE MISMATCH',
+  },
+  payment_unsuccessful: {
+    title: 'Payment Not Confirmed',
+    desc: 'Transaction is pending or failed. Student must complete payment.',
+    tag: 'UNPAID',
+  },
+  invalid_token: {
+    title: 'Unrecognised Pass',
+    desc: 'Token or PIN not found in the system.',
+    tag: 'INVALID',
+  },
 };
 
 export default function StaffScannerPage() {
-  const [mode, setMode]               = useState<ScannerMode>('camera');
+  const storeUser = useUserStore((state) => state.user);
+
+  const [mobileTab, setMobileTab] = useState<MobileTab>('camera');
   const [cameraState, setCameraState] = useState<CameraState>('idle');
-  const [flashOn, setFlashOn]         = useState(false);
-  const [facingMode, setFacingMode]   = useState<'environment' | 'user'>('environment');
-  const [manualCode, setManualCode]   = useState('');
-  const [scannerActive, setScannerActive] = useState(false);
+  const [flashOn, setFlashOn] = useState(false);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [manualCode, setManualCode] = useState('');
 
-  const [modalOpen, setModalOpen]         = useState(false);
-  const [resultType, setResultType]       = useState<'valid' | 'invalid'>('valid');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [resultType, setResultType] = useState<'valid' | 'invalid'>('valid');
   const [invalidReason, setInvalidReason] = useState<InvalidReason>('invalid_token');
-  const [student, setStudent]             = useState<VerifiedStudent | null>(null);
-  const [booking, setBooking]             = useState<VerifiedBooking | null>(null);
-  const [netError, setNetError]           = useState<string | null>(null);
+  const [serverErrorDesc, setServerErrorDesc] = useState<string | null>(null);
+  const [student, setStudent] = useState<VerifiedStudent | null>(null);
+  const [booking, setBooking] = useState<VerifiedBooking | null>(null);
+  const [netError, setNetError] = useState<string | null>(null);
+  const [recentScans, setRecentScans] = useState<RecentScanEntry[]>([]);
 
-  const videoRef      = useRef<HTMLVideoElement>(null);
-  const canvasRef     = useRef<HTMLCanvasElement>(null);
-  const streamRef     = useRef<MediaStream | null>(null);
-  const rafRef        = useRef<number | null>(null);
-  const lastRef       = useRef('');
-  const verifyingRef  = useRef(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const lastRef = useRef('');
+  const verifyingRef = useRef(false);
+  const scannerActiveRef = useRef(false);
+  const modalOpenRef = useRef(false);
+  const scanFrameRef = useRef<() => Promise<void>>(async () => {});
 
-  // ── verify ────────────────────────────────────────────────────────────────
-  const verifyToken = useCallback(async (hash: string) => {
-    if (verifyingRef.current) return;
-    verifyingRef.current = true;
-    setCameraState('verifying');
-    setNetError(null);
-    setStudent(null);
-    setBooking(null);
+  useEffect(() => {
+    modalOpenRef.current = modalOpen;
+  }, [modalOpen]);
 
-    try {
-      const res  = await fetch(`${API_URL}/user/meal-bookings/verify-token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tokenHash: hash }),
-      });
-      const data = await res.json();
+  const recordRecentScan = useCallback((entry: RecentScanEntry) => {
+    setRecentScans((prev) => [entry, ...prev].slice(0, 5));
+  }, []);
 
-      setCameraState(scannerActive ? 'active' : 'idle');
+  const verifyToken = useCallback(
+    async (hash: string) => {
+      if (verifyingRef.current) return;
+      verifyingRef.current = true;
+      setCameraState('verifying');
+      setNetError(null);
+      setServerErrorDesc(null);
+      setStudent(null);
+      setBooking(null);
 
-      if (!res.ok || !data.success) {
-        setResultType('invalid');
-        setInvalidReason('invalid_token');
-        setNetError(data.message || 'Verification failed');
+      try {
+        const res = await fetch(`${API_URL}/user/meal-bookings/verify-token`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tokenHash: hash }),
+        });
+        const data = await res.json();
+
+        setCameraState(scannerActiveRef.current ? 'active' : 'idle');
+
+        const timeLabel = new Date().toLocaleTimeString('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true,
+        });
+
+        if (!res.ok || !data.success) {
+          const msg = data.message || 'Verification failed';
+          setResultType('invalid');
+          setInvalidReason('invalid_token');
+          setServerErrorDesc(msg);
+          setModalOpen(true);
+          recordRecentScan({
+            id: `${Date.now()}`,
+            valid: false,
+            label: hash.slice(0, 8).toUpperCase(),
+            sublabel: msg,
+            time: timeLabel,
+          });
+          return;
+        }
+
+        if (data.valid) {
+          const verifiedStudent = (data.student ?? null) as VerifiedStudent | null;
+          const verifiedBooking = (data.booking ?? null) as VerifiedBooking | null;
+          setResultType('valid');
+          setStudent(verifiedStudent);
+          setBooking(verifiedBooking);
+          recordRecentScan({
+            id: `${Date.now()}`,
+            valid: true,
+            label: verifiedStudent?.name || verifiedBooking?.bookingRef || 'Student',
+            sublabel: `${verifiedBooking?.mealType ? verifiedBooking.mealType : 'Meal'} · ${verifiedStudent?.rollNumber || verifiedBooking?.bookingRef || ''}`,
+            time: timeLabel,
+          });
+        } else {
+          const reason = (data.reason as InvalidReason) ?? 'invalid_token';
+          setResultType('invalid');
+          setInvalidReason(reason);
+          recordRecentScan({
+            id: `${Date.now()}`,
+            valid: false,
+            label: hash.slice(0, 8).toUpperCase(),
+            sublabel: INVALID_COPY[reason]?.title || 'Access Denied',
+            time: timeLabel,
+          });
+        }
         setModalOpen(true);
-        return;
+      } catch (e: unknown) {
+        const msg = e instanceof Error ? e.message : 'Network error';
+        setCameraState('network_error');
+        setNetError(msg);
+      } finally {
+        verifyingRef.current = false;
+        setTimeout(() => {
+          lastRef.current = '';
+        }, 4000);
       }
+    },
+    [recordRecentScan]
+  );
 
-      if (data.valid) {
-        setResultType('valid');
-        setStudent(data.student ?? null);
-        setBooking(data.booking ?? null);
-      } else {
-        setResultType('invalid');
-        setInvalidReason((data.reason as InvalidReason) ?? 'invalid_token');
-      }
-      setModalOpen(true);
-    } catch (e: any) {
-      setCameraState('network_error');
-      setNetError(e.message ?? 'Network error');
-    } finally {
-      verifyingRef.current = false;
-      setTimeout(() => { lastRef.current = ''; }, 5000);
-    }
-  }, [scannerActive]);
-
-  // ── scan loop ─────────────────────────────────────────────────────────────
   const scanFrame = useCallback(async () => {
-    const video  = videoRef.current;
+    if (!scannerActiveRef.current) return;
+
+    const video = videoRef.current;
     const canvas = canvasRef.current;
-    if (!video || !canvas || video.readyState < 2) {
-      rafRef.current = requestAnimationFrame(scanFrame); return;
+    if (!video || !canvas || video.readyState < 2 || modalOpenRef.current || verifyingRef.current) {
+      rafRef.current = requestAnimationFrame(() => void scanFrameRef.current());
+      return;
     }
-    canvas.width  = video.videoWidth;
+
+    canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     const ctx = canvas.getContext('2d');
-    if (!ctx) { rafRef.current = requestAnimationFrame(scanFrame); return; }
+    if (!ctx) {
+      rafRef.current = requestAnimationFrame(() => void scanFrameRef.current());
+      return;
+    }
 
     ctx.drawImage(video, 0, 0);
-    const img  = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const jsQR = (await import('jsqr')).default;
     const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
 
@@ -141,104 +230,124 @@ export default function StaffScannerPage() {
       lastRef.current = code.data;
       await verifyToken(code.data);
     }
-    rafRef.current = requestAnimationFrame(scanFrame);
+
+    if (scannerActiveRef.current) {
+      rafRef.current = requestAnimationFrame(() => void scanFrameRef.current());
+    }
   }, [verifyToken]);
 
-  // ── camera on/off ─────────────────────────────────────────────────────────
-  const startCamera = useCallback(async () => {
-    // getUserMedia requires a secure context (HTTPS or localhost)
-    if (typeof window !== 'undefined' && !window.isSecureContext) {
-      setCameraState('denied');
-      setNetError('Camera requires HTTPS. Open the app via https:// or on localhost.');
-      return;
-    }
-
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraState('denied');
-      setNetError('Your browser does not support camera access.');
-      return;
-    }
-
-    setCameraState('requesting');
-    setNetError(null);
-
-    // Try with ideal facingMode first (most permissive — works on all Android/iOS)
-    const tryGetStream = async (constraints: MediaStreamConstraints) =>
-      navigator.mediaDevices.getUserMedia(constraints);
-
-    let stream: MediaStream | null = null;
-    try {
-      // First attempt: rear camera, no strict resolution (ideal only)
-      stream = await tryGetStream({
-        video: { facingMode: { ideal: facingMode } },
-        audio: false,
-      });
-    } catch (e: any) {
-      if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') {
-        setCameraState('denied');
-        setNetError('Camera permission denied. Allow camera access in browser settings.');
-        return;
-      }
-      // Second attempt: any camera, no constraints at all
-      try {
-        stream = await tryGetStream({ video: true, audio: false });
-      } catch (e2: any) {
-        setCameraState(e2.name === 'NotAllowedError' ? 'denied' : 'idle');
-        setNetError(e2.message ?? 'Could not access camera');
-        return;
-      }
-    }
-
-    if (!stream) return;
-    streamRef.current = stream;
-
-    if (videoRef.current) {
-      videoRef.current.srcObject = stream;
-      try { await videoRef.current.play(); } catch { /* autoplay may be blocked */ }
-    }
-
-    // Torch (best-effort — not all devices support it)
-    if (flashOn) {
-      const t = stream.getVideoTracks()[0];
-      try {
-        if ((t.getCapabilities() as any)?.torch)
-          await (t.applyConstraints as any)({ advanced: [{ torch: true }] });
-      } catch { /* ignore torch errors */ }
-    }
-
-    setCameraState('active');
-    setScannerActive(true);
-    rafRef.current = requestAnimationFrame(scanFrame);
-  }, [facingMode, flashOn, scanFrame]);
+  useEffect(() => {
+    scanFrameRef.current = scanFrame;
+  }, [scanFrame]);
 
   const stopCamera = useCallback(() => {
-    if (rafRef.current)   { cancelAnimationFrame(rafRef.current); rafRef.current = null; }
-    streamRef.current?.getTracks().forEach(t => t.stop());
+    scannerActiveRef.current = false;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
     setCameraState('idle');
-    setScannerActive(false);
+    setFlashOn(false);
     lastRef.current = '';
   }, []);
 
+  const startCameraWithFacing = useCallback(
+    async (targetFacing: 'environment' | 'user') => {
+      if (typeof window !== 'undefined' && !window.isSecureContext) {
+        setCameraState('denied');
+        setNetError('Camera requires HTTPS or localhost.');
+        return;
+      }
+
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setCameraState('denied');
+        setNetError('Your browser does not support camera access.');
+        return;
+      }
+
+      setCameraState('requesting');
+      setNetError(null);
+
+      let stream: MediaStream | null = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: targetFacing } },
+          audio: false,
+        });
+      } catch (e: unknown) {
+        const err = e as { name?: string; message?: string };
+        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+          setCameraState('denied');
+          setNetError('Camera permission denied. Allow camera access in browser settings.');
+          return;
+        }
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        } catch (e2: unknown) {
+          const err2 = e2 as { name?: string; message?: string };
+          setCameraState(err2.name === 'NotAllowedError' ? 'denied' : 'idle');
+          setNetError(err2.message ?? 'Could not access camera.');
+          return;
+        }
+      }
+
+      if (!stream) return;
+      streamRef.current = stream;
+
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        try {
+          await videoRef.current.play();
+        } catch {
+          /* autoplay may be deferred */
+        }
+      }
+
+      scannerActiveRef.current = true;
+      setCameraState('active');
+      rafRef.current = requestAnimationFrame(scanFrame);
+    },
+    [scanFrame]
+  );
+
+  const startCamera = useCallback(() => {
+    void startCameraWithFacing(facingMode);
+  }, [facingMode, startCameraWithFacing]);
+
   const toggleFlash = useCallback(async () => {
     const next = !flashOn;
-    setFlashOn(next);
     const track = streamRef.current?.getVideoTracks()[0];
-    if (track && (track.getCapabilities() as any)?.torch)
-      await (track.applyConstraints as any)({ advanced: [{ torch: next }] });
+    if (!track) return;
+    try {
+      const caps = track.getCapabilities() as MediaTrackCapabilities & { torch?: boolean };
+      if (caps?.torch) {
+        await track.applyConstraints({
+          advanced: [{ torch: next } as MediaTrackConstraintSet],
+        });
+        setFlashOn(next);
+      }
+    } catch {
+      /* torch unsupported on device */
+    }
   }, [flashOn]);
 
   const flipCamera = useCallback(() => {
+    const nextFacing = facingMode === 'environment' ? 'user' : 'environment';
+    setFacingMode(nextFacing);
     stopCamera();
-    setFacingMode(f => f === 'environment' ? 'user' : 'environment');
-  }, [stopCamera]);
+    void startCameraWithFacing(nextFacing);
+  }, [facingMode, startCameraWithFacing, stopCamera]);
 
   useEffect(() => () => stopCamera(), [stopCamera]);
 
-  const switchMode = (m: ScannerMode) => { if (m === 'manual') stopCamera(); setMode(m); };
-
-  const closeModal = () => { setModalOpen(false); setManualCode(''); };
+  const closeModal = () => {
+    setModalOpen(false);
+    setManualCode('');
+    lastRef.current = '';
+  };
 
   const handleManual = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -247,172 +356,190 @@ export default function StaffScannerPage() {
   };
 
   const isScanning = cameraState === 'active' || cameraState === 'requesting';
-  const mealLabel  = (b: VerifiedBooking | null) => {
+  const mealLabel = (b: VerifiedBooking | null) => {
     if (!b?.mealType) return 'Meal';
     return b.mealType.charAt(0).toUpperCase() + b.mealType.slice(1).toLowerCase();
   };
 
   return (
-    <StaffShell title="Gate Terminal A" subtitle="Visvesvaraya Mess · Gate 1 Entry">
-
-      {/* ── Mode pill ─────────────────────────────────────────────────── */}
-      <div className="flex gap-1 mb-6 p-1 bg-slate-100 rounded-xl w-fit border border-slate-200">
-        {(['camera', 'manual'] as const).map(m => (
-          <button
-            key={m}
-            onClick={() => switchMode(m)}
-            className={`flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              mode === m ? 'bg-white text-emerald-800 shadow-xs border border-emerald-200/80 font-bold' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            {m === 'camera' ? <Camera className={`w-3.5 h-3.5 ${mode === m ? 'text-emerald-600' : 'text-slate-400'}`} /> : <Hash className={`w-3.5 h-3.5 ${mode === m ? 'text-emerald-600' : 'text-slate-400'}`} />}
-            {m === 'camera' ? 'Camera Scan' : 'Manual Entry'}
-          </button>
-        ))}
+    <StaffShell
+      title="Gate Scanner"
+      subtitle={`${storeUser?.hostel || 'Main Mess Hall'} · Scan student QR passes or enter 6-character PINs`}
+      action={
+        <Link href="/dashboard/staff/history">
+          <Button variant="outline" size="sm" leftIcon={<History className="w-3.5 h-3.5" />}>
+            Scan Logs
+          </Button>
+        </Link>
+      }
+    >
+      {/* Mobile-only Tab Switcher */}
+      <div className="lg:hidden flex gap-1 mb-4 p-1 bg-slate-100 rounded-xl border border-slate-200">
+        <button
+          type="button"
+          onClick={() => setMobileTab('camera')}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            mobileTab === 'camera'
+              ? 'bg-white text-slate-900 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Camera className="w-3.5 h-3.5" />
+          <span>Camera Scan</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            stopCamera();
+            setMobileTab('manual');
+          }}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            mobileTab === 'manual'
+              ? 'bg-white text-slate-900 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Hash className="w-3.5 h-3.5" />
+          <span>Manual PIN</span>
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
-
-        {/* ── Viewfinder (3 cols) ───────────────────────────────────────── */}
-        <div className="lg:col-span-3 rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-900">
-
-          {/* Top bar */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left: Camera Viewfinder (7 cols) */}
+        <div
+          className={`lg:col-span-7 rounded-xl overflow-hidden border border-slate-200 bg-slate-900 ${
+            mobileTab === 'manual' ? 'hidden lg:block' : 'block'
+          }`}
+        >
+          {/* Status & Controls Bar */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
-            <div className="flex items-center gap-2.5">
-              <span className={`w-2 h-2 rounded-full shrink-0 ${
-                cameraState === 'active'   ? 'bg-emerald-400 animate-pulse' :
-                cameraState === 'verifying'? 'bg-amber-400 animate-pulse'   :
-                cameraState === 'denied' || cameraState === 'network_error' ? 'bg-red-400' :
-                'bg-slate-600'
-              }`} />
-              <span className="text-[11px] font-bold tracking-widest text-slate-400 uppercase">
-                {cameraState === 'idle'          && 'STANDBY'}
-                {cameraState === 'requesting'    && 'INITIALISING…'}
-                {cameraState === 'active'        && 'LIVE · SCANNING'}
-                {cameraState === 'verifying'     && 'VERIFYING TOKEN'}
-                {cameraState === 'denied'        && 'PERMISSION DENIED'}
-                {cameraState === 'network_error' && 'CONNECTION LOST'}
+            <div className="flex items-center gap-2">
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  cameraState === 'active'
+                    ? 'bg-emerald-400'
+                    : cameraState === 'verifying'
+                      ? 'bg-amber-400'
+                      : cameraState === 'denied' || cameraState === 'network_error'
+                        ? 'bg-red-400'
+                        : 'bg-slate-500'
+                }`}
+              />
+              <span className="text-xs font-medium text-slate-300">
+                {cameraState === 'idle' && 'Camera standby'}
+                {cameraState === 'requesting' && 'Starting camera…'}
+                {cameraState === 'active' && 'Scanning active'}
+                {cameraState === 'verifying' && 'Verifying pass…'}
+                {cameraState === 'denied' && 'Camera permission required'}
+                {cameraState === 'network_error' && 'Connection error'}
               </span>
             </div>
 
-            <div className="flex gap-1.5">
+            <div className="flex items-center gap-1.5">
               {isScanning && (
                 <button
+                  type="button"
                   onClick={flipCamera}
-                  className="p-1.5 rounded-lg bg-white/10 text-slate-300 hover:bg-white/20 transition-colors cursor-pointer"
-                  title="Flip camera"
+                  className="p-1.5 rounded-lg bg-white/10 text-slate-200 hover:bg-white/20 transition-colors cursor-pointer"
+                  title="Switch camera"
+                  aria-label="Switch camera"
                 >
                   <SwitchCamera className="w-4 h-4" />
                 </button>
               )}
               <button
+                type="button"
                 onClick={toggleFlash}
                 disabled={!isScanning}
                 className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                   flashOn
                     ? 'bg-amber-400 text-slate-900'
-                    : 'bg-white/10 text-slate-400 hover:bg-white/20 disabled:opacity-30 disabled:cursor-not-allowed'
+                    : 'bg-white/10 text-slate-300 hover:bg-white/20 disabled:opacity-30 disabled:cursor-not-allowed'
                 }`}
-                title="Torch"
+                title="Toggle flashlight"
+                aria-label="Toggle flashlight"
               >
                 {flashOn ? <Zap className="w-4 h-4" /> : <ZapOff className="w-4 h-4" />}
               </button>
             </div>
           </div>
 
-          {/* Video area */}
-          <div className="relative aspect-square sm:aspect-video w-full bg-slate-950 flex items-center justify-center overflow-hidden">
+          {/* Video Viewport */}
+          <div className="relative aspect-[4/3] sm:aspect-video w-full bg-slate-950 flex items-center justify-center overflow-hidden">
             <video
               ref={videoRef}
-              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-200 ${
                 cameraState === 'active' ? 'opacity-100' : 'opacity-0'
               }`}
-              playsInline muted
+              playsInline
+              muted
             />
             <canvas ref={canvasRef} className="hidden" />
 
-            {/* Corner brackets */}
             {cameraState === 'active' && (
-              <div className="absolute inset-6 pointer-events-none">
-                <span className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-emerald-400 rounded-tl-sm" />
-                <span className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-emerald-400 rounded-tr-sm" />
-                <span className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-emerald-400 rounded-bl-sm" />
-                <span className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-emerald-400 rounded-br-sm" />
-                <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-px bg-gradient-to-r from-transparent via-emerald-400 to-transparent animate-pulse" />
+              <div className="relative w-52 h-52 sm:w-60 sm:h-60 pointer-events-none">
+                <span className="absolute top-0 left-0 w-7 h-7 border-t-2 border-l-2 border-emerald-400 rounded-tl-md" />
+                <span className="absolute top-0 right-0 w-7 h-7 border-t-2 border-r-2 border-emerald-400 rounded-tr-md" />
+                <span className="absolute bottom-0 left-0 w-7 h-7 border-b-2 border-l-2 border-emerald-400 rounded-bl-md" />
+                <span className="absolute bottom-0 right-0 w-7 h-7 border-b-2 border-r-2 border-emerald-400 rounded-br-md" />
               </div>
             )}
 
-            {/* Verifying overlay */}
             {cameraState === 'verifying' && (
-              <div className="absolute inset-0 bg-slate-950/75 flex flex-col items-center justify-center gap-3 z-10 backdrop-blur-sm">
-                <div className="w-14 h-14 rounded-full border-2 border-emerald-500/30 flex items-center justify-center">
-                  <Loader2 className="w-7 h-7 text-emerald-400 animate-spin" />
-                </div>
-                <div className="text-center">
-                  <p className="text-sm font-bold text-white">Verifying…</p>
-                  <p className="text-xs text-slate-400 mt-0.5">Checking campus database</p>
-                </div>
+              <div className="absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center gap-2.5 z-10">
+                <Loader2 className="w-7 h-7 text-emerald-400 animate-spin" />
+                <p className="text-xs font-medium text-slate-200">Checking pass validity…</p>
               </div>
             )}
 
-            {/* Idle / manual placeholder */}
-            {(cameraState === 'idle' || mode === 'manual') && (
-              <div className="text-center space-y-3 px-6">
-                {mode === 'camera' ? (
-                  <>
-                    <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto">
-                      <Camera className="w-8 h-8 text-slate-500" />
-                    </div>
-                    <p className="text-sm text-slate-500 font-medium">Camera is off</p>
-                    <p className="text-xs text-slate-600">Press Start Camera to begin scanning</p>
-                  </>
-                ) : (
-                  <>
-                    <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto">
-                      <QrCode className="w-8 h-8 text-slate-600" />
-                    </div>
-                    <p className="text-xs text-slate-500 leading-relaxed">
-                      Switch to Camera mode<br />or enter the hash manually →
-                    </p>
-                  </>
-                )}
+            {cameraState === 'idle' && (
+              <div className="text-center space-y-2.5 px-6">
+                <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto">
+                  <Camera className="w-6 h-6 text-slate-400" />
+                </div>
+                <p className="text-sm font-semibold text-slate-200">Camera Ready</p>
+                <p className="text-xs text-slate-400">
+                  Start the camera to scan student QR codes at the gate.
+                </p>
               </div>
             )}
 
-            {/* Requesting */}
             {cameraState === 'requesting' && (
-              <div className="text-center space-y-3">
-                <Loader2 className="w-8 h-8 text-emerald-400 animate-spin mx-auto" />
-                <p className="text-sm font-semibold text-white">Requesting camera…</p>
+              <div className="text-center space-y-2.5">
+                <Loader2 className="w-7 h-7 text-emerald-400 animate-spin mx-auto" />
+                <p className="text-xs font-medium text-slate-200">Requesting camera access…</p>
               </div>
             )}
 
-            {/* Denied */}
             {cameraState === 'denied' && (
-              <div className="text-center space-y-3 px-8">
-                <CameraOff className="w-8 h-8 text-red-400 mx-auto" />
-                <p className="text-sm font-bold text-white">Camera access denied</p>
+              <div className="text-center space-y-2.5 px-6 max-w-sm">
+                <CameraOff className="w-7 h-7 text-red-400 mx-auto" />
+                <p className="text-sm font-semibold text-white">Camera Access Denied</p>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  {netError ?? 'Allow camera access in your browser settings, then try again.'}
+                  {netError ?? 'Allow camera permissions in your browser settings, or use Manual PIN entry.'}
                 </p>
                 <button
-                  onClick={() => { setCameraState('idle'); setNetError(null); }}
-                  className="text-xs font-semibold text-emerald-400 underline underline-offset-2 cursor-pointer"
+                  type="button"
+                  onClick={() => {
+                    setCameraState('idle');
+                    setNetError(null);
+                  }}
+                  className="text-xs font-semibold text-emerald-400 hover:underline cursor-pointer"
                 >
                   Dismiss
                 </button>
               </div>
             )}
 
-            {/* Network error */}
             {cameraState === 'network_error' && (
-              <div className="text-center space-y-3 px-8">
-                <WifiOff className="w-8 h-8 text-red-400 mx-auto" />
-                <p className="text-sm font-bold text-white">Backend unreachable</p>
-                <p className="text-xs text-slate-400 mb-2">{netError}</p>
+              <div className="text-center space-y-2.5 px-6 max-w-sm">
+                <WifiOff className="w-7 h-7 text-red-400 mx-auto" />
+                <p className="text-sm font-semibold text-white">Verification Server Unreachable</p>
+                <p className="text-xs text-slate-400">{netError}</p>
                 <button
-                  onClick={() => setCameraState(scannerActive ? 'active' : 'idle')}
-                  className="text-xs font-semibold text-emerald-400 underline underline-offset-2 cursor-pointer"
+                  type="button"
+                  onClick={() => setCameraState(scannerActiveRef.current ? 'active' : 'idle')}
+                  className="text-xs font-semibold text-emerald-400 hover:underline cursor-pointer"
                 >
                   Dismiss
                 </button>
@@ -420,191 +547,220 @@ export default function StaffScannerPage() {
             )}
           </div>
 
-          {/* Camera toggle button */}
-          {mode === 'camera' && (
-            <div className="p-4 border-t border-white/10">
-              {!isScanning ? (
-                <button
-                  onClick={startCamera}
-                  disabled={cameraState === 'verifying'}
-                  className="w-full flex items-center justify-center gap-2.5 h-11 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm rounded-xl transition-colors cursor-pointer shadow-xs"
-                >
-                  <Camera className="w-4 h-4" />
-                  Start Camera
-                </button>
-              ) : (
-                <button
-                  onClick={stopCamera}
-                  className="w-full flex items-center justify-center gap-2.5 h-11 bg-white/10 hover:bg-white/20 active:bg-white/5 disabled:opacity-50 disabled:cursor-not-allowed text-slate-200 font-semibold text-sm rounded-xl transition-colors cursor-pointer border border-white/10"
-                >
-                  <CameraOff className="w-4 h-4" />
-                  Stop Camera
-                </button>
-              )}
-            </div>
-          )}
+          {/* Camera Toggle Footer */}
+          <div className="p-4 border-t border-white/10">
+            {!isScanning ? (
+              <Button
+                fullWidth
+                variant="primary"
+                size="lg"
+                onClick={startCamera}
+                disabled={cameraState === 'verifying'}
+                leftIcon={<Camera className="w-4 h-4" />}
+              >
+                Start Camera
+              </Button>
+            ) : (
+              <Button
+                fullWidth
+                variant="secondary"
+                size="lg"
+                onClick={stopCamera}
+                leftIcon={<CameraOff className="w-4 h-4" />}
+                className="bg-white/10 hover:bg-white/20 text-white border-white/15"
+              >
+                Stop Camera
+              </Button>
+            )}
+          </div>
         </div>
 
-        {/* ── Right panel (2 cols) ──────────────────────────────────────── */}
-        <div className="lg:col-span-2 space-y-4">
-
-          {/* Manual hash / PIN entry */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        {/* Right: Manual PIN Entry & Recent Scans (5 cols) */}
+        <div
+          className={`lg:col-span-5 space-y-4 ${
+            mobileTab === 'camera' ? 'hidden lg:block' : 'block'
+          }`}
+        >
+          {/* Manual Lookup Card */}
+          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Manual Entry (PIN or Token)</h3>
+              <h2 className="text-sm font-bold text-slate-900">Manual PIN / Token Lookup</h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Enter the student&apos;s 6-character PIN (e.g. A3F9C2) or paste full hash.
+                Enter the student&apos;s 6-character gate PIN or full token hash.
               </p>
             </div>
 
             <form onSubmit={handleManual} className="space-y-3">
               <Input
-                placeholder="6-char PIN (e.g. A3F9C2) or token…"
+                placeholder="e.g. A3F9C2"
                 value={manualCode}
-                onChange={e => setManualCode(e.target.value.toUpperCase())}
-                className="font-mono text-sm tracking-wider font-bold"
+                onChange={(e) => setManualCode(e.target.value.toUpperCase())}
+                className="font-mono text-sm tracking-wider font-semibold"
                 maxLength={64}
               />
-              <button
+              <Button
                 type="submit"
+                fullWidth
+                variant="primary"
+                size="lg"
                 disabled={cameraState === 'verifying' || !manualCode.trim()}
-                className="w-full h-11 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl transition-colors cursor-pointer shadow-xs"
+                isLoading={cameraState === 'verifying'}
+                rightIcon={<ChevronRight className="w-4 h-4" />}
               >
-                {cameraState === 'verifying'
-                  ? <><Loader2 className="w-4 h-4 animate-spin" /><span>Verifying…</span></>
-                  : <><ChevronRight className="w-4 h-4" /><span>Verify PIN / Token</span></>
-                }
-              </button>
+                Verify Pass
+              </Button>
             </form>
 
-            {netError && mode === 'manual' && (
-              <p className="text-xs text-red-600 font-medium bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+            {netError && (
+              <p className="text-xs text-red-700 font-medium bg-red-50 border border-red-200 rounded-lg px-3 py-2">
                 {netError}
               </p>
             )}
           </div>
 
-          {/* How it works */}
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-3">
-            <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">How to Verify</h3>
-            <ol className="space-y-2.5">
-              {[
-                { step: '1', text: 'Camera Scan: Start camera and point at student\'s QR pass for instant auto-scan.' },
-                { step: '2', text: 'Quick PIN: Ask student for their 6-character PIN (shown under their QR code) and enter it above.' },
-                { step: '3', text: 'Green result = admit. Red result = turn away at gate.' },
-              ].map(({ step, text }) => (
-                <li key={step} className="flex gap-3 items-start">
-                  <span className="w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                    {step}
-                  </span>
-                  <span className="text-xs text-slate-600 leading-relaxed">{text}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
+          {/* Recent Shift Scans */}
+          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900">Recent Scans (This Session)</h3>
+              <Link
+                href="/dashboard/staff/history"
+                className="text-xs font-semibold text-emerald-700 hover:underline inline-flex items-center gap-1"
+              >
+                <span>All logs</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
 
-          {/* Station info */}
-          <div className="flex items-center justify-between text-[11px] text-slate-500 px-1 font-medium">
-            <span>Turnstile · Station A</span>
-            <span className="font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/80">Gate Terminal</span>
+            {recentScans.length === 0 ? (
+              <p className="text-xs text-slate-500 py-3">
+                No passes scanned yet in this session.
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {recentScans.map((entry) => (
+                  <div key={entry.id} className="py-2.5 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-slate-900 truncate">{entry.label}</p>
+                      <p className="text-[11px] text-slate-500 truncate">{entry.sublabel}</p>
+                    </div>
+                    <div className="text-right shrink-0 space-y-1">
+                      <Badge variant={entry.valid ? 'primary' : 'error'} size="sm">
+                        {entry.valid ? 'Admitted' : 'Denied'}
+                      </Badge>
+                      <span className="block text-[10px] text-slate-400 tabular-nums">
+                        {entry.time}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* ── Result modal ──────────────────────────────────────────────────── */}
+      {/* Verification Result Modal */}
       <Modal isOpen={modalOpen} onClose={closeModal} maxWidth="sm">
         {resultType === 'valid' ? (
-          <div className="space-y-5">
-            {/* Success header */}
-            <div className="flex flex-col items-center text-center gap-3 pt-2">
-              <div className="w-16 h-16 rounded-full bg-emerald-50 border-2 border-emerald-200 flex items-center justify-center">
-                <BadgeCheck className="w-9 h-9 text-emerald-600" />
+          <div className="space-y-4">
+            <div className="flex flex-col items-center text-center gap-2.5 pt-1">
+              <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+                <BadgeCheck className="w-6 h-6 text-emerald-600" />
               </div>
               <div>
-                <span className="inline-block px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold tracking-widest rounded-full uppercase mb-2">
-                  ADMISSION GRANTED
-                </span>
-                <h2 className="text-xl font-black text-slate-900 tracking-tight">Entry Permitted</h2>
-                <p className="text-xs text-slate-500 mt-0.5">Pass validated at Station A</p>
+                <Badge variant="primary" size="sm">Admission Granted</Badge>
+                <h2 className="text-lg font-bold text-slate-900 mt-1.5">Entry Permitted</h2>
+                <p className="text-xs text-slate-500">Single-use pass validated and marked used.</p>
               </div>
             </div>
 
-            {/* Student card */}
-            <div className="bg-slate-50 border border-slate-200 rounded-xl divide-y divide-slate-100">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl divide-y divide-slate-200/70 text-xs">
               {student && (
                 <div className="px-4 py-3">
                   <p className="text-sm font-bold text-slate-900">{student.name ?? 'Student'}</p>
-                  <p className="text-xs font-mono text-slate-500 mt-0.5">{student.rollNumber ?? '—'}</p>
+                  <p className="font-mono text-slate-500 mt-0.5">{student.rollNumber ?? '—'}</p>
                   {student.phoneNumber && (
                     <p className="text-[11px] text-slate-400 mt-0.5">{student.phoneNumber}</p>
                   )}
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-px">
-                {[
-                  { label: 'Meal', value: mealLabel(booking) },
-                  { label: 'Booking Ref', value: booking?.bookingRef ?? '—' },
-                  { label: 'Meal Serving Date', value: booking?.activeMealDate ? formatDisplayDate(booking.activeMealDate) : '—' },
-                  { label: 'Serving Window', value: booking?.mealStartAt && booking?.mealEndAt ? `${formatTimeDisplay(booking.mealStartAt)} – ${formatTimeDisplay(booking.mealEndAt)}` : 'Active Session' },
-                  { label: 'Status', value: 'Validated ✓', green: true },
-                ].map(({ label, value, green }) => (
-                  <div key={label} className="px-4 py-3">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{label}</p>
-                    <p className={`text-xs font-semibold mt-0.5 ${green ? 'text-emerald-700' : 'text-slate-900'}`}>{value}</p>
-                  </div>
-                ))}
+              <div className="grid grid-cols-2 gap-3 p-4">
+                <div>
+                  <span className="text-[11px] text-slate-500 block">Meal</span>
+                  <span className="font-semibold text-slate-900">{mealLabel(booking)}</span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-slate-500 block">Booking Ref</span>
+                  <span className="font-mono font-semibold text-slate-900">
+                    {booking?.bookingRef ?? '—'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-slate-500 block">Serving Date</span>
+                  <span className="font-semibold text-slate-900">
+                    {booking?.activeMealDate ? formatDisplayDate(booking.activeMealDate) : '—'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-slate-500 block">Window</span>
+                  <span className="font-semibold text-slate-900 tabular-nums">
+                    {booking?.mealStartAt && booking?.mealEndAt
+                      ? `${formatTimeDisplay(booking.mealStartAt)} – ${formatTimeDisplay(booking.mealEndAt)}`
+                      : 'Active'}
+                  </span>
+                </div>
               </div>
             </div>
 
-            <button
+            <Button
+              fullWidth
+              variant="primary"
+              size="lg"
               onClick={closeModal}
-              className="w-full h-11 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl transition-colors cursor-pointer"
+              leftIcon={<QrCode className="w-4 h-4" />}
             >
-              <QrCode className="w-4 h-4" />
               Scan Next Student
-            </button>
+            </Button>
           </div>
         ) : (
-          <div className="space-y-5">
-            {/* Denied header */}
-            <div className="flex flex-col items-center text-center gap-3 pt-2">
-              <div className="w-16 h-16 rounded-full bg-red-50 border-2 border-red-200 flex items-center justify-center">
-                <ShieldAlert className="w-9 h-9 text-red-600" />
+          <div className="space-y-4">
+            <div className="flex flex-col items-center text-center gap-2.5 pt-1">
+              <div className="w-12 h-12 rounded-full bg-red-50 border border-red-200 flex items-center justify-center">
+                <ShieldAlert className="w-6 h-6 text-red-600" />
               </div>
               <div>
-                <span className="inline-block px-2.5 py-0.5 bg-red-100 text-red-800 text-[10px] font-bold tracking-widest rounded-full uppercase mb-2">
-                  ACCESS DENIED
-                </span>
-                <h2 className="text-xl font-black text-slate-900 tracking-tight">
+                <Badge variant="error" size="sm">Access Denied</Badge>
+                <h2 className="text-lg font-bold text-slate-900 mt-1.5">
                   {INVALID_COPY[invalidReason].title}
                 </h2>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  {INVALID_COPY[invalidReason].desc}
+                  {serverErrorDesc || INVALID_COPY[invalidReason].desc}
                 </p>
               </div>
             </div>
 
-            {/* Denial detail */}
-            <div className="bg-red-50 border border-red-100 rounded-xl divide-y divide-red-100">
-              <div className="flex items-center justify-between px-4 py-3">
-                <span className="text-xs font-semibold text-slate-600">Denial Category</span>
-                <span className="font-mono text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded">
+            <div className="bg-red-50/70 border border-red-200 rounded-xl divide-y divide-red-200/70 text-xs">
+              <div className="flex items-center justify-between px-4 py-2.5">
+                <span className="text-slate-600">Reason Code</span>
+                <span className="font-mono font-bold text-red-700">
                   {INVALID_COPY[invalidReason].tag}
                 </span>
               </div>
-              <div className="flex items-center justify-between px-4 py-3">
-                <span className="text-xs font-semibold text-slate-600">Gate Action</span>
-                <span className="text-xs font-bold text-red-700">Turn Away</span>
+              <div className="flex items-center justify-between px-4 py-2.5">
+                <span className="text-slate-600">Gate Action</span>
+                <span className="font-semibold text-red-700">Do Not Admit</span>
               </div>
             </div>
 
-            <button
+            <Button
+              fullWidth
+              variant="default"
+              size="lg"
               onClick={closeModal}
-              className="w-full h-11 flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl transition-colors cursor-pointer"
+              leftIcon={<XCircle className="w-4 h-4" />}
             >
-              <XCircle className="w-4 h-4" />
               Scan Next Pass
-            </button>
+            </Button>
           </div>
         )}
       </Modal>

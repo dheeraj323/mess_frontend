@@ -1,63 +1,72 @@
 'use client';
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { StaffShell } from '@/components/shells/StaffShell';
-import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { AlertTriangle, QrCode } from 'lucide-react';
-import { currentStudent } from '@/data/mockData';
+import { LoadingState } from '@/components/ui/LoadingState';
+import { AlertTriangle, QrCode, History } from 'lucide-react';
 
-export default function VerificationUsedPage() {
+function VerificationUsedContent() {
+  const searchParams = useSearchParams();
+  const tokenCode = searchParams.get('token') || '—';
+  const studentLabel = searchParams.get('student') || '—';
+
   return (
-    <StaffShell title="Verification Result">
-      <div className="space-y-4 text-center">
-        <Card className="p-6 space-y-4 border-2 border-amber-300 bg-amber-50/50 shadow-sm">
-          <div className="w-20 h-20 bg-amber-500 text-white rounded-full flex items-center justify-center mx-auto shadow-md">
-            <AlertTriangle className="w-12 h-12" />
-          </div>
+    <div className="max-w-md mx-auto">
+      <div className="bg-white border border-amber-200 rounded-xl p-6 space-y-5 text-center">
+        <div className="w-12 h-12 bg-amber-50 border border-amber-200 text-amber-600 rounded-full flex items-center justify-center mx-auto">
+          <AlertTriangle className="w-6 h-6" />
+        </div>
 
-          <div className="space-y-1">
-            <Badge variant="warning" size="md">
-              ENTRY DENIED • PASS ALREADY USED
-            </Badge>
-            <h2 className="text-2xl font-black text-amber-950">Duplicate Scan Attempt</h2>
-            <p className="text-xs text-amber-800 font-medium">This single-use meal pass has already been validated.</p>
-          </div>
+        <div className="space-y-1.5">
+          <Badge variant="warning" size="sm">Pass Already Used</Badge>
+          <h2 className="text-lg font-bold text-slate-900">Duplicate Scan Attempt</h2>
+          <p className="text-xs text-slate-500">
+            This single-use meal pass has already been redeemed.
+          </p>
+        </div>
 
-          <div className="p-4 bg-white border border-amber-200 rounded-xl space-y-2 text-xs text-left">
-            <div className="flex justify-between text-slate-600">
-              <span>Token Code:</span>
-              <span className="font-mono font-bold text-slate-900">QR-BKFT-112049</span>
-            </div>
-            <div className="flex justify-between text-slate-600">
-              <span>Student:</span>
-              <span className="font-bold text-slate-900">{currentStudent.name} ({currentStudent.rollNumber})</span>
-            </div>
-            <div className="flex justify-between text-slate-600">
-              <span>First Validated At:</span>
-              <span className="font-bold text-amber-700">Today, 08:14 AM</span>
-            </div>
-            <div className="flex justify-between text-slate-600">
-              <span>Validated Station:</span>
-              <span className="font-bold text-slate-900">Main Mess Hall - Station A</span>
-            </div>
+        <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-2 text-xs text-left">
+          <div className="flex justify-between text-slate-500">
+            <span>Token / Ref</span>
+            <span className="font-mono font-semibold text-slate-900">{tokenCode}</span>
           </div>
+          <div className="flex justify-between text-slate-500">
+            <span>Student</span>
+            <span className="font-semibold text-slate-900">{studentLabel}</span>
+          </div>
+          <div className="flex justify-between text-slate-500">
+            <span>Gate Action</span>
+            <span className="font-semibold text-amber-700">Do Not Admit</span>
+          </div>
+        </div>
 
-          <Link href="/dashboard/staff/scanner" className="block pt-2">
-            <Button
-              fullWidth
-              variant="primary"
-              size="lg"
-              leftIcon={<QrCode className="w-5 h-5" />}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs"
-            >
+        <div className="space-y-2">
+          <Link href="/dashboard/staff/scanner" className="block">
+            <Button fullWidth variant="primary" size="md" leftIcon={<QrCode className="w-4 h-4" />}>
               Return to Scanner
             </Button>
           </Link>
-        </Card>
+          <Link href="/dashboard/staff/history" className="block">
+            <Button fullWidth variant="outline" size="md" leftIcon={<History className="w-4 h-4" />}>
+              View Scan Logs
+            </Button>
+          </Link>
+        </div>
       </div>
+    </div>
+  );
+}
+
+export default function VerificationUsedPage() {
+  return (
+    <StaffShell title="Verification Result" showBack backHref="/dashboard/staff/scanner" backLabel="Back to Scanner">
+      <Suspense fallback={<LoadingState message="Loading result..." />}>
+        <VerificationUsedContent />
+      </Suspense>
     </StaffShell>
   );
 }
